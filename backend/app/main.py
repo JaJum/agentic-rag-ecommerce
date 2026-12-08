@@ -9,14 +9,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, text
+from sqlalchemy import inspect, select
 
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import BizError, biz_error_handler, generic_error_handler
 from app.core.logging import get_logger, setup_logging
 from app.core.security import ensure_secret_key
-from app.db.base import AsyncSessionLocal, Base, engine
+from app.db.base import AsyncSessionLocal, engine
 from app.db.models import Chunk, Document
 from app.db.seed import seed_admin
 from app.services import embeddings, reranker
@@ -29,16 +29,29 @@ log = get_logger(__name__)
 settings = get_settings()
 
 
+async def ensure_schema_ready() -> None:
+    """启动检查：数据库必须已执行 alembic upgrade head，避免运行期才报表不存在。"""
+    async with engine.connect() as conn:
+        tables = await conn.run_sync(
+            lambda sync_conn: inspect(sync_conn).get_table_names()
+        )
+    required = {"users", "messages", "qa_logs", "documents", "chunks"}
+    missing = sorted(required - set(tables))
+    if missing:
+        raise RuntimeError(
+            "数据库尚未初始化（缺少表："
+            + ", ".join(missing)
+            + "）。请先运行：python -m alembic upgrade head；"
+            "已有旧库请先执行 python -m alembic stamp a269dc6291ef 再升级。"
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期：启动建表 + 种子数据；退出释放连接池"""
     ensure_secret_key()  # 配置错误在启动时暴露，而不是第一次登录 500
-    # 建表（幂等，已存在跳过）+ 枚举迁移 + 管理员种子
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await _migrate_message_status(conn)
-        await _migrate_agent_columns(conn)
-        await _migrate_user_flags(conn)
+    # 只检查 schema 是否已迁移；业务 DDL 统一交给 Alembic
+    await ensure_schema_ready()
     await seed_admin()
     # 启动恢复：把上次中断的入库任务标记 failed（可重试），避免卡中间状态
     recovered = await recover_stale_documents()
@@ -74,64 +87,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-async def _migrate_message_status(conn) -> None:
-    """
-    幂等迁移：messages.status 枚举扩展 general/fallback（智能兜底，2026-11-09）。
-    create_all 不会修改已存在的表，故存量库在此补齐；新库由模型定义直接建成。
-    """
-    if conn.dialect.name != "mysql":
-        return
-    col = (await conn.execute(text(
-        "SELECT COLUMN_TYPE FROM information_schema.COLUMNS "
-        "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='messages' AND COLUMN_NAME='status'"
-    ))).scalar()
-    if col and "general" not in col:
-        await conn.execute(text(
-            "ALTER TABLE messages MODIFY COLUMN status "
-            "ENUM('complete','partial','error','general','fallback') "
-            "NOT NULL DEFAULT 'complete' "
-            "COMMENT 'complete=完整 partial=断连截断 error=失败 general=通用闲聊回答(非知识库) fallback=兜底拒答'"
-        ))
-        log.info("migrate.message_status_extended")
-
-
-async def _migrate_agent_columns(conn) -> None:
-    """幂等迁移：qa_logs 增加 route / tool_count（存量 MySQL 库补齐；新库由模型直接建成）"""
-    if conn.dialect.name != "mysql":
-        return
-    cols = (await conn.execute(text(
-        "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
-        "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='qa_logs'"
-    ))).scalars().all()
-    if "route" not in cols:
-        await conn.execute(text(
-            "ALTER TABLE qa_logs ADD COLUMN route VARCHAR(16) NULL "
-            "COMMENT '路由/来源：chitchat|kb_simple|business|multi_hop|rag|cache'"
-        ))
-        log.info("migrate.qa_logs_route_added")
-    if "tool_count" not in cols:
-        await conn.execute(text(
-            "ALTER TABLE qa_logs ADD COLUMN tool_count INT NULL COMMENT 'Agent 工具调用步数'"
-        ))
-        log.info("migrate.qa_logs_tool_count_added")
-
-
-async def _migrate_user_flags(conn) -> None:
-    """幂等迁移：users 增加 must_change_password（存量 MySQL 库补齐）。"""
-    if conn.dialect.name != "mysql":
-        return
-    cols = (await conn.execute(text(
-        "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
-        "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'"
-    ))).scalars().all()
-    if "must_change_password" not in cols:
-        await conn.execute(text(
-            "ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0 "
-            "COMMENT '首次登录/重置后必须修改密码'"
-        ))
-        log.info("migrate.users_must_change_password_added")
 
 
 async def _refresh_catalog_safe() -> None:

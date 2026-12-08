@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>109</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
+  <b>111</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
 </p>
 
 <details>
@@ -174,9 +174,12 @@ python scripts/demo.py
 手动启动：
 
 ```bash
+# 依赖 + 数据库迁移（在项目根目录）
+pip install -r backend/requirements.txt
+python -m alembic upgrade head
+
 # 后端
 cd backend
-pip install -r requirements.txt
 pip install -r requirements-ai.txt   # BGE-M3 / reranker（需要 GPU 可选）
 python -m uvicorn app.main:app --reload --port 8000
 
@@ -191,6 +194,8 @@ npm run dev
 - Swagger：http://127.0.0.1:8000/docs
 
 复制 `.env.example` 为 `.env` 后填写 `LLM_API_KEY`、MySQL、`SECRET_KEY` 与 `BOOTSTRAP_ADMIN_PASSWORD`（管理员密码至少 8 位；模板内置 DeepSeek / OpenAI / Kimi / 智谱 / Ollama 等预设，任意 OpenAI 兼容接口均可）。若不想下载本地模型，可设 `EMBEDDING_PROVIDER=api` + `RERANK_PROVIDER=api`（或 `none`），全链路只依赖 API。首次启动会创建管理员，首次登录强制修改密码；Lite 模式未配置 `BOOTSTRAP_ADMIN_PASSWORD` 时会生成随机密码并写入 `.run/bootstrap-admin.txt`，不再使用公开默认口令。生产部署请设置 `APP_ENV=production`，并显式提供 `BOOTSTRAP_ADMIN_PASSWORD`。
+
+> 已有旧库首次接入 Alembic：先执行 `python -m alembic stamp a269dc6291ef` 标记基线，再执行 `python -m alembic upgrade head` 补齐新增列。空库直接 `upgrade head` 即可。
 
 ## 7. 可复现与测试
 
@@ -225,7 +230,7 @@ agentic-rag-ecommerce/
 │   │   │   └── rag/          # 分块、检索、重排、生成、兜底、改写
 │   │   └── main.py
 │   ├── scripts/              # 数据生成、灌库、评测、Lite 演示
-│   └── tests/                # 109 个单元/集成测试
+│   └── tests/                # 111 个单元/集成测试
 ├── frontend/                 # Vue3 + Element Plus + ECharts
 ├── sample_data/              # 商品目录、评测集、订单 Mock
 ├── docs/images/              # README 截图与 90 秒演示 GIF
