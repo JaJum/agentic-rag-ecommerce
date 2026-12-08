@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>112</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
+  <b>116</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
 </p>
 
 <details>
@@ -233,7 +233,7 @@ agentic-rag-ecommerce/
 │   │   │   └── rag/          # 分块、检索、重排、生成、兜底、改写
 │   │   └── main.py
 │   ├── scripts/              # 数据生成、灌库、评测、Lite 演示
-│   └── tests/                # 112 个单元/集成测试
+│   └── tests/                # 116 个单元/集成测试
 ├── frontend/                 # Vue3 + Element Plus + ECharts
 ├── sample_data/              # 商品目录、评测集、订单 Mock
 ├── docs/images/              # README 截图与 90 秒演示 GIF
@@ -258,7 +258,7 @@ agentic-rag-ecommerce/
 2. 自建评测集在迭代中修复过路由规则，存在一定过拟合风险；未做多模型对比与方差统计。
 3. Lite 模式用 BM25 + 关键词覆盖率代理相关性，语义召回弱于向量检索，属于离线演示的取舍。
 4. 结构化对比只覆盖参数表字段，商品详情中的主观描述（如降噪能力）暂无法对比（C48）。
-5. 单机部署，未做多实例水平扩展；缓存与任务队列可平移到 Redis/Celery。
+5. 单机部署，未做多实例水平扩展；缓存与任务队列可平移到 Redis/Celery。启动时会检查 `WEB_CONCURRENCY` / `UVICORN_WORKERS` / `GUNICORN_WORKERS`，默认拒绝多 worker；确需多 worker 必须显式设置 `ALLOW_MULTI_WORKER=true`，并接受限流、停止生成、BM25 与缓存版本的一致性风险。
 6. 跳过精排（`RERANK_PROVIDER=none`）时改由 RRF 融合分排序，该阈值未针对新分数尺度重新标定，库外拒答能力弱于默认的本地精排；生产建议保留 `local` 或 `api` 精排。
 
 ## 11. License

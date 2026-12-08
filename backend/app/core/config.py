@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     secret_key: str = ""                      # JWT 签名密钥（.env 提供）
     access_token_expire_minutes: int = 24 * 60  # token 有效期 24h
     redis_url: str = ""                       # 可选：配置后自动启用 Redis 缓存
+    allow_multi_worker: bool = False          # 当前实现依赖进程内状态，默认拒绝多 worker
 
     # ---------- 首次管理员 / 登录保护 ----------
     bootstrap_admin_username: str = "admin"    # 仅首次建库时使用
