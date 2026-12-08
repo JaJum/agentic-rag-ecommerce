@@ -5,6 +5,7 @@ Prompt 组装（[n] 编号 + 防注入分隔符）→ 流式生成 → 引用编
 import re
 
 from app.core.logging import get_logger
+from app.utils.text_limit import limit_blocks
 
 log = get_logger(__name__)
 
@@ -25,14 +26,18 @@ _CITE_PATTERN = re.compile(r"\[(\d+(?:\s*[,，]\s*\d+)*)\]")
 
 
 def build_context_block(contexts: list[dict]) -> str:
-    """把检索结果组装为带编号的<资料>块（编号与后端引用映射一一对应）"""
-    blocks = []
+    """把检索结果组装为带编号的<资料>块（编号与后端引用映射一一对应）。
+
+    单块与总量都有上限：超长文档不能挤爆上下文，也不能把恶意指令完整塞进 Prompt。
+    """
+    raw_blocks: list[tuple[str, str]] = []
     for i, c in enumerate(contexts, start=1):
         meta = c.get("meta", {})
         source = meta.get("doc_name", "未知来源")
         section = meta.get("section") or meta.get("product_id") or ""
         header = f"[{i}] 来源：{source}" + (f"（{section}）" if section else "")
-        blocks.append(f"{header}\n{c['text']}")
+        raw_blocks.append((header, c.get("text", "")))
+    blocks = [f"{header}\n{text}" for header, text in limit_blocks(raw_blocks)]
     return "<资料>\n" + "\n\n".join(blocks) + "\n</资料>"
 
 
