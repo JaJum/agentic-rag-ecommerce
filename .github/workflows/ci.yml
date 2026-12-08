@@ -58,6 +58,10 @@ jobs:
       - name: Agent eval (Lite, deterministic smoke)
         run: python backend/scripts/eval_agent.py --limit 6 --out artifacts/agent_eval_lite.md
 
+      - name: Agent eval suite smoke (Lite, multi-arm)
+        run: |
+          python backend/scripts/eval_suite.py             --arms agent,rag_fast             --runs 1             --limit 6             --out artifacts/agent_eval_suite.md             --json-out artifacts/agent_eval_suite.json
+
       - name: Upload eval smoke artifact
         uses: actions/upload-artifact@v4
         with:
@@ -65,6 +69,8 @@ jobs:
           path: |
             artifacts/agent_eval_lite.md
             artifacts/agent_eval_results.json
+            artifacts/agent_eval_suite.md
+            artifacts/agent_eval_suite.json
           if-no-files-found: error
 
   docker:
