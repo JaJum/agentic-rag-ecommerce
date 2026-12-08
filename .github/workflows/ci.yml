@@ -22,9 +22,9 @@ jobs:
       SECRET_KEY: "ci-only-secret-key-0123456789abcdef0123456789"
       DATABASE_URL: "sqlite+aiosqlite:///./ci_test.db"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -72,7 +72,7 @@ jobs:
           python backend/scripts/eval_suite.py             --arms agent,rag_fast             --runs 1             --gate-arm agent             --fail-under-route 0.95             --fail-under-tools 0.80             --fail-under-refusal 0.95             --max-errors 0             --max-empty 0             --out artifacts/agent_eval_gate.md             --json-out artifacts/agent_eval_gate.json
 
       - name: Upload eval artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: agent-eval-lite
           path: |
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Prepare Docker env
         run: cp .env.docker.example .env.docker
@@ -124,9 +124,9 @@ jobs:
     name: Frontend (build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
