@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>122</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
+  <b>157</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 2026-11-10 hybrid 快照：工具 <b>95.8%</b> / 任务 <b>95.8%</b>（精确口径）
 </p>
 
 <details>
@@ -294,7 +294,7 @@ agentic-rag-ecommerce/
 │   │   │   └── rag/          # 分块、检索、重排、生成、兜底、改写
 │   │   └── main.py
 │   ├── scripts/              # 数据生成、灌库、评测、Lite 演示
-│   └── tests/                # 122 个单元/集成测试
+│   └── tests/                # 157 个单元/集成测试
 ├── frontend/                 # Vue3 + Element Plus + ECharts
 │   ├── Dockerfile            # Node build → nginx
 │   └── nginx.conf            # SPA + /api 反向代理（SSE 关闭缓冲）
