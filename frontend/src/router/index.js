@@ -31,6 +31,10 @@ router.beforeEach((to) => {
   if (to.meta.requiresAdmin && !auth.isAdmin) {
     return { path: '/chat' }
   }
+  // 首次登录/密码重置后必须先改密
+  if (auth.isLoggedIn && auth.mustChangePassword && to.path !== '/profile') {
+    return { path: '/profile' }
+  }
 })
 
 export default router

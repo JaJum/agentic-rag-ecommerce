@@ -23,9 +23,13 @@ request.interceptors.request.use((config) => {
 request.interceptors.response.use(
   (response) => response.data,
   (error) => {
+    const data = error.response?.data
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
       window.location.href = '/login'
+    } else if (error.response?.status === 403 && data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      ElMessage.warning(data.message || '请先修改初始密码')
+      window.location.href = '/profile'
     } else if (error.response?.status === 403) {
       ElMessage.error('无权访问该功能（仅管理员）')
     }

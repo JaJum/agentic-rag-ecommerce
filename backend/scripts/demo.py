@@ -34,6 +34,7 @@ os.environ["EMBEDDING_PROVIDER"] = "none"
 os.environ["MOCK_LLM"] = "true"
 os.environ["AGENT_ENABLED"] = "true"
 os.environ.setdefault("SECRET_KEY", "demo-only-secret")
+os.environ.setdefault("BOOTSTRAP_ADMIN_PASSWORD", "demo-bootstrap-password")
 
 sys.path.insert(0, str(BACKEND))
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")

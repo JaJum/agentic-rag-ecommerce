@@ -40,4 +40,5 @@ async def change_password(
     if old_password == new_password:
         raise BizError("新密码不能与原密码相同", code="SAME_PASSWORD")
     user.password_hash = hash_password(new_password)
+    user.must_change_password = False
     await db.commit()

@@ -13,6 +13,7 @@ from typing import Any, Optional
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Enum,
     Float,
@@ -45,6 +46,9 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, comment="登录名，唯一")
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False, comment="bcrypt 密码哈希")
     role: Mapped[str] = mapped_column(Enum("admin", "user", name="user_role"), default="user", comment="角色")
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0", comment="首次登录/重置后必须修改密码"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, server_default=func.now(), onupdate=datetime.now)
 

@@ -11,7 +11,8 @@ export const useAuthStore = defineStore('auth', {
   }),
   getters: {
     isLoggedIn: (state) => !!state.token,
-    isAdmin: (state) => state.user?.role === 'admin'
+    isAdmin: (state) => state.user?.role === 'admin',
+    mustChangePassword: (state) => !!state.user?.must_change_password
   },
   actions: {
     /** 登录成功后持久化 token 与用户信息 */
@@ -20,6 +21,12 @@ export const useAuthStore = defineStore('auth', {
       this.user = user
       localStorage.setItem('token', token)
       localStorage.setItem('user', JSON.stringify(user))
+    },
+    /** 修改密码成功后清除强制改密标记 */
+    clearPasswordChangeFlag() {
+      if (!this.user) return
+      this.user = { ...this.user, must_change_password: false }
+      localStorage.setItem('user', JSON.stringify(this.user))
     },
     /** 退出登录，清理本地状态 */
     logout() {

@@ -32,6 +32,8 @@ jobs:
       RETRIEVAL_MODE: ${{ inputs.retrieval_mode }}
       EMBEDDING_PROVIDER: ${{ inputs.retrieval_mode == 'bm25' && 'none' || 'api' }}
       RERANK_PROVIDER: "none"
+      APP_ENV: "test"
+      BOOTSTRAP_ADMIN_PASSWORD: "ci-bootstrap-password"
       SECRET_KEY: "manual-eval-only-secret-0123456789abcdef0123456789"
       DATABASE_URL: "sqlite+aiosqlite:///./agent_eval.db"
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}

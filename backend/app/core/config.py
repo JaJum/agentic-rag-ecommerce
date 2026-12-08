@@ -40,9 +40,16 @@ class Settings(BaseSettings):
     mysql_db: str = "langchain_rag"
 
     # ---------- 服务 ----------
+    app_env: str = "dev"                      # dev | test | production
     secret_key: str = ""                      # JWT 签名密钥（.env 提供）
     access_token_expire_minutes: int = 24 * 60  # token 有效期 24h
     redis_url: str = ""                       # 可选：配置后自动启用 Redis 缓存
+
+    # ---------- 首次管理员 / 登录保护 ----------
+    bootstrap_admin_username: str = "admin"    # 仅首次建库时使用
+    bootstrap_admin_password: str = ""         # 生产必须显式提供（≥8 位）
+    login_rate_limit_per_min: int = 5          # 登录/注册每 IP+用户名每分钟尝试次数
+    login_rate_limit_burst: int = 5            # 允许的瞬时突发次数
 
     # ---------- Embedding（local 本地模型 | api OpenAI 兼容接口 | none 见下方 Lite） ----------
     embedding_model: str = "BAAI/bge-m3"
@@ -93,6 +100,11 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""
     langsmith_project: str = "agentic-rag-ecommerce"
+
+    @property
+    def is_production(self) -> bool:
+        """是否按生产环境处理（影响默认管理员与启动校验）"""
+        return self.app_env.strip().lower() in {"prod", "production"}
 
     @property
     def vector_enabled(self) -> bool:

@@ -35,6 +35,7 @@ class UserOut(BaseModel):
     id: int
     username: str
     role: str
+    must_change_password: bool = False
 
     model_config = {"from_attributes": True}
 

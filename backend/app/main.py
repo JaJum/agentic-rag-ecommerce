@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI):
         await conn.run_sync(Base.metadata.create_all)
         await _migrate_message_status(conn)
         await _migrate_agent_columns(conn)
+        await _migrate_user_flags(conn)
     await seed_admin()
     # 启动恢复：把上次中断的入库任务标记 failed（可重试），避免卡中间状态
     recovered = await recover_stale_documents()
@@ -115,6 +116,22 @@ async def _migrate_agent_columns(conn) -> None:
             "ALTER TABLE qa_logs ADD COLUMN tool_count INT NULL COMMENT 'Agent 工具调用步数'"
         ))
         log.info("migrate.qa_logs_tool_count_added")
+
+
+async def _migrate_user_flags(conn) -> None:
+    """幂等迁移：users 增加 must_change_password（存量 MySQL 库补齐）。"""
+    if conn.dialect.name != "mysql":
+        return
+    cols = (await conn.execute(text(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+        "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'"
+    ))).scalars().all()
+    if "must_change_password" not in cols:
+        await conn.execute(text(
+            "ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0 "
+            "COMMENT '首次登录/重置后必须修改密码'"
+        ))
+        log.info("migrate.users_must_change_password_added")
 
 
 async def _refresh_catalog_safe() -> None:

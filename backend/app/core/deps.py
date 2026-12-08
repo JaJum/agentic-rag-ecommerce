@@ -12,6 +12,18 @@ from app.db.base import get_db
 from app.db.models import User
 
 
+def ensure_password_changed(user: User, path: str) -> None:
+    """首次登录/重置密码后，除改密和个人信息外一律拒绝，直到用户修改密码。"""
+    if not getattr(user, "must_change_password", False):
+        return
+    allowed = ("/auth/password", "/users/me")
+    if any(path.endswith(suffix) for suffix in allowed):
+        return
+    raise ForbiddenError(
+        "首次登录请先修改初始密码", code="PASSWORD_CHANGE_REQUIRED"
+    )
+
+
 async def get_current_user(request: Request, db: AsyncSession = Depends(get_db)) -> User:
     """从请求头解析 Bearer token，返回用户实体（供业务接口注入）"""
     auth_header = request.headers.get("Authorization", "")
@@ -25,6 +37,7 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
     user = await db.get(User, user_id)
     if user is None:
         raise AuthError("用户不存在或已注销")
+    ensure_password_changed(user, request.url.path)
     return user
 
 

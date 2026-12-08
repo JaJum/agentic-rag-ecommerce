@@ -56,8 +56,13 @@ async function onSubmit() {
   try {
     const data = await request.post('/auth/login', form)
     auth.setAuth(data.access_token, data.user)
-    ElMessage.success('登录成功')
-    router.push('/chat')
+    if (data.user?.must_change_password) {
+      ElMessage.warning('首次登录请先修改初始密码')
+      router.push('/profile')
+    } else {
+      ElMessage.success('登录成功')
+      router.push('/chat')
+    }
   } catch (e) {
     ElMessage.error(e.message || '登录失败')
   } finally {
