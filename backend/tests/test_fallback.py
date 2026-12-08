@@ -63,3 +63,20 @@ def test_general_messages_structure():
 def test_general_messages_without_history():
     msgs = make_general_messages("你好", None)
     assert len(msgs) == 2
+
+
+def test_general_prompt_uses_configured_model_without_credentials(monkeypatch):
+    from app.core import config
+
+    monkeypatch.setenv("LLM_MODEL", "deepseek-chat")
+    monkeypatch.setenv("LLM_API_KEY", "test-secret-key")
+    monkeypatch.setenv("LLM_BASE_URL", "https://private.example/v1")
+    monkeypatch.setattr(config, "get_settings", lambda: config.Settings(_env_file=None))
+
+    prompt = make_general_messages("你是什么大模型")[0].content
+
+    assert "deepseek-chat" in prompt
+    assert "qwen" not in prompt.lower()
+    assert "阿里云" not in prompt
+    assert "test-secret-key" not in prompt
+    assert "private.example" not in prompt
