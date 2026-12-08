@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>111</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
+  <b>112</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
 </p>
 
 <details>
@@ -230,7 +230,7 @@ agentic-rag-ecommerce/
 │   │   │   └── rag/          # 分块、检索、重排、生成、兜底、改写
 │   │   └── main.py
 │   ├── scripts/              # 数据生成、灌库、评测、Lite 演示
-│   └── tests/                # 111 个单元/集成测试
+│   └── tests/                # 112 个单元/集成测试
 ├── frontend/                 # Vue3 + Element Plus + ECharts
 ├── sample_data/              # 商品目录、评测集、订单 Mock
 ├── docs/images/              # README 截图与 90 秒演示 GIF
