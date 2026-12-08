@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>116</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
+  <b>118</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
 </p>
 
 <details>
@@ -171,6 +171,35 @@ python scripts/demo.py
 .\stop.ps1
 ```
 
+### 方式 C：Docker Compose（Lite，一条命令）
+
+```bash
+cp .env.docker.example .env.docker
+# 修改 .env.docker 中的 SECRET_KEY 与 BOOTSTRAP_ADMIN_PASSWORD
+docker compose up --build
+```
+
+- 前端：http://localhost:8080
+- 后端 Swagger：http://localhost:8000/docs
+- 默认 Lite 模式：SQLite + BM25 + Mock LLM，不需要 API Key / GPU / MySQL
+- 管理员密码默认取 `.env.docker` 的 `BOOTSTRAP_ADMIN_PASSWORD`；若留空，可执行：
+  `docker compose exec backend cat /app/.run/bootstrap-admin.txt`
+
+MySQL 完整栈：
+
+```bash
+# 先设置 MYSQL_ROOT_PASSWORD，再叠加 mysql 覆盖文件
+docker compose -f docker-compose.yml -f docker-compose.mysql.yml up --build
+```
+
+默认镜像只安装 `requirements.lock`（不含 torch/Chroma）。如果需要容器内跑本地 BGE/reranker：
+
+```bash
+INSTALL_AI=true docker compose build backend
+```
+
+并在 `.env.docker` 中把 `EMBEDDING_PROVIDER` / `RERANK_PROVIDER` 改回 `local`，同时把模型目录挂载进容器。
+
 手动启动：
 
 ```bash
@@ -233,8 +262,14 @@ agentic-rag-ecommerce/
 │   │   │   └── rag/          # 分块、检索、重排、生成、兜底、改写
 │   │   └── main.py
 │   ├── scripts/              # 数据生成、灌库、评测、Lite 演示
-│   └── tests/                # 116 个单元/集成测试
+│   └── tests/                # 118 个单元/集成测试
 ├── frontend/                 # Vue3 + Element Plus + ECharts
+│   ├── Dockerfile            # Node build → nginx
+│   └── nginx.conf            # SPA + /api 反向代理（SSE 关闭缓冲）
+├── backend/Dockerfile        # Python 3.12-slim，非 root，启动前自动迁移
+├── docker-compose.yml        # 默认 Lite：backend + frontend
+├── docker-compose.mysql.yml  # MySQL 完整栈覆盖文件
+├── .env.docker.example       # Docker 环境模板
 ├── sample_data/              # 商品目录、评测集、订单 Mock
 ├── docs/images/              # README 截图与 90 秒演示 GIF
 ├── .github/workflows/ci.yml  # ruff + pytest + demo + eval 冒烟 + 前端 build
