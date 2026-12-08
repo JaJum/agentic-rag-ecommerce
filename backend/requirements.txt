@@ -1,3 +1,5 @@
+# 直接依赖（人类维护）。锁文件 backend/requirements.lock 由 uv pip compile 生成，请勿手改。
+# 重新生成：uv pip compile backend/requirements.txt --python-version 3.12 --no-header -o backend/requirements.lock
 # ============================================================
 # LangChain RAG 后端核心依赖（M0 安装；AI 重依赖见 requirements-ai.txt，M3 安装）
 # Python 3.12

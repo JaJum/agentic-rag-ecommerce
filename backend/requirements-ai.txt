@@ -1,3 +1,5 @@
+# 平台相关 AI 重依赖（torch / CUDA / Chroma），不纳入 requirements.lock；
+# 请按本机 CPU/GPU 环境单独安装。
 # ============================================================
 # AI 重依赖（M3 向量化/重排阶段安装：pip install -r requirements-ai.txt）
 # 含 torch（约 2.5GB），按里程碑延迟安装以加速 M0 环境搭建
