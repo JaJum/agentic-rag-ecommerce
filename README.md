@@ -23,6 +23,13 @@ An Agentic RAG customer-service prototype for e-commerce. A LangGraph state mach
 
 </details>
 
+> **30 秒体验**
+>
+> - 只想看 Agent 全链路跑通：`cd backend && pip install -r requirements.lock && python scripts/demo.py`
+> - 想打开完整界面：`cp .env.docker.example .env.docker`，填写 `SECRET_KEY` 后 `docker compose up --build`，访问 http://localhost:8080
+>
+> 详细步骤见 [快速开始](#6-快速开始)。
+
 ## 1. 项目亮点
 
 - **Agentic RAG 编排**：`route → general_chat / rag_fast / agent ⇄ tools → collect → finalize → verify`，单跳问题走快速路径，业务/多跳问题才进工具循环。
@@ -266,7 +273,14 @@ uv pip compile backend/requirements.txt --universal --python-version 3.12 --no-h
 
 CI（GitHub Actions）在 Lite 模式下执行 ruff + pytest + demo 冒烟 + 6 条 eval 冒烟，并构建前端；真实 LLM 的 48 条全量评测通过手动 workflow `Agent Eval (manual)` 运行并上传报告 artifact。
 
-## 8. 目录结构
+## 8. 设计文档
+
+- [设计取舍](docs/设计取舍.md)：为什么用 LangGraph、为什么保留快慢两条路径、为什么不用多 Agent、Lite 模式与规则评测的边界。
+- [测试报告](docs/05-测试报告.md)：单元测试、功能验收、性能压测与已知限制（历史快照）。
+- [检索对比实验](docs/07-检索对比实验报告.md)：BM25 / 向量 / RRF / rerank 的命中率与 MRR 对比，以及查询改写增益。
+- [Agent 评测 v2](docs/10-Agent评测报告-v2.md)：多臂、多次运行、dev/holdout 与引用质量指标。
+
+## 9. 目录结构
 
 ```
 agentic-rag-ecommerce/
@@ -295,7 +309,7 @@ agentic-rag-ecommerce/
 └── start.ps1 / stop.ps1      # Windows 启停脚本
 ```
 
-## 9. 核心代码入口
+## 10. 核心代码入口
 
 | 模块 | 路径 | 内容 |
 |---|---|---|
@@ -305,7 +319,7 @@ agentic-rag-ecommerce/
 | Agent 评测 | [`backend/scripts/eval_agent.py`](backend/scripts/eval_agent.py) | 48 条用例、指标计算与失败案例输出 |
 | 轨迹前端 | [`frontend/src/components/chat/AgentTracePanel.vue`](frontend/src/components/chat/AgentTracePanel.vue) | 节点、工具、参数、结果与耗时时间线 |
 
-## 10. 已知限制
+## 11. 已知限制
 
 1. 评测集为自建 48 条，规模有限；任务完成判定基于关键词/路由/工具精确匹配，非人工逐条评分。
 2. 自建评测集在迭代中修复过路由规则，存在一定过拟合风险；未做多模型对比与方差统计。
@@ -314,7 +328,7 @@ agentic-rag-ecommerce/
 5. 单机部署，未做多实例水平扩展；缓存与任务队列可平移到 Redis/Celery。启动时会检查 `WEB_CONCURRENCY` / `UVICORN_WORKERS` / `GUNICORN_WORKERS`，默认拒绝多 worker；确需多 worker 必须显式设置 `ALLOW_MULTI_WORKER=true`，并接受限流、停止生成、BM25 与缓存版本的一致性风险。
 6. 跳过精排（`RERANK_PROVIDER=none`）时改由 RRF 融合分排序，该阈值未针对新分数尺度重新标定，库外拒答能力弱于默认的本地精排；生产建议保留 `local` 或 `api` 精排。
 
-## 11. License
+## 12. License
 
 MIT，见 [`LICENSE`](LICENSE)。
 

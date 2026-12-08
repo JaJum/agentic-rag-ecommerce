@@ -6,9 +6,12 @@
 plan.md
 docs/*.md
 docs/*.json
-# 评测报告需要随仓库提交（可复现证据；其余 docs 仍保持本地）
+# 评测/设计文档需要随仓库提交（可复现证据；其余 docs 仍保持本地）
+!docs/05-测试报告.md
+!docs/07-检索对比实验报告.md
 !docs/09-Agent评测报告.md
 !docs/10-Agent评测报告-v2.md
+!docs/设计取舍.md
 !docs/agent_eval_results.json
 !docs/agent_eval_v2.json
 
