@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 24 * 60  # token 有效期 24h
     redis_url: str = ""                       # 可选：配置后自动启用 Redis 缓存
     allow_multi_worker: bool = False          # 当前实现依赖进程内状态，默认拒绝多 worker
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173"
+    )                                          # 逗号分隔；生产按实际前端域名配置
 
     # ---------- 首次管理员 / 登录保护 ----------
     bootstrap_admin_username: str = "admin"    # 仅首次建库时使用
@@ -101,6 +104,11 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""
     langsmith_project: str = "agentic-rag-ecommerce"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """把逗号分隔的 CORS 配置解析成列表。"""
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def is_production(self) -> bool:

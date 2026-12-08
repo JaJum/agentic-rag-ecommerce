@@ -81,10 +81,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS：仅放行前端 dev 服务器（企业级安全基线）
+# CORS：默认只放行本机 Vite；生产通过 CORS_ORIGINS 显式配置
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
