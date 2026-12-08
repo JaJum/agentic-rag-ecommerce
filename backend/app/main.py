@@ -15,6 +15,7 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import BizError, biz_error_handler, generic_error_handler
 from app.core.logging import get_logger, setup_logging
+from app.core.runtime import ensure_single_worker
 from app.core.security import ensure_secret_key
 from app.db.base import AsyncSessionLocal, engine
 from app.db.models import Chunk, Document
@@ -50,6 +51,7 @@ async def ensure_schema_ready() -> None:
 async def lifespan(app: FastAPI):
     """应用生命周期：启动建表 + 种子数据；退出释放连接池"""
     ensure_secret_key()  # 配置错误在启动时暴露，而不是第一次登录 500
+    ensure_single_worker()  # 进程内状态（限流/停止/BM25/缓存版本）只支持单 worker
     # 只检查 schema 是否已迁移；业务 DDL 统一交给 Alembic
     await ensure_schema_ready()
     await seed_admin()
