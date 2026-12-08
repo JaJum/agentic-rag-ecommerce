@@ -75,7 +75,10 @@ def harness(monkeypatch):
     monkeypatch.setattr(chat_mod, "get_cache", lambda: cache)
     monkeypatch.setattr(
         chat_mod, "get_settings",
-        lambda: SimpleNamespace(agent_enabled=state["agent_enabled"]),
+        lambda: SimpleNamespace(
+            agent_enabled=state["agent_enabled"],
+            history_max_chars=6000,
+        ),
     )
 
     async def fake_rewrite(query, history=None):
