@@ -19,6 +19,8 @@ SQLAlchemy>=2.0                  # ORM，异步会话
 aiomysql>=0.3                    # MySQL 异步驱动（PyPI 最高 0.3.x）
 aiosqlite>=0.20                  # Lite/CI：SQLite 异步驱动（无 MySQL 也能跑）
 greenlet>=3.0                    # SQLAlchemy async 依赖
+alembic>=1.13                    # schema 迁移（启动不再执行手写 DDL）
+PyMySQL>=1.1                     # Alembic 同步连接 MySQL 的驱动
 
 # --- 认证 ---
 PyJWT>=2.8                       # JWT 签发/校验

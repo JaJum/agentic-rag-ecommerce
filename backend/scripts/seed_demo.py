@@ -18,12 +18,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.db.base import AsyncSessionLocal, Base, engine  # noqa: E402
+from app.db.base import AsyncSessionLocal, engine  # noqa: E402
 from app.db.models import Chunk, Document, gen_uuid  # noqa: E402
 from app.services import vector_store  # noqa: E402
 from app.services.rag.ingest import UPLOAD_DIR, run_ingest  # noqa: E402
 from app.utils.file_utils import stored_name  # noqa: E402
-from sqlalchemy import delete, select  # noqa: E402
+from sqlalchemy import delete, inspect, select  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG_DIR = ROOT / "sample_data" / "demo_catalog"
@@ -81,8 +81,10 @@ async def main() -> None:
     parser.add_argument("--reset", action="store_true", help="清空 documents/chunks 后重建")
     args = parser.parse_args()
 
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    async with engine.connect() as conn:
+        tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
+    if "documents" not in tables:
+        raise SystemExit("数据库尚未初始化，请先在项目根目录运行：python -m alembic upgrade head")
     if args.reset:
         await reset_documents()
     await seed()
