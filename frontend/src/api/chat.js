@@ -39,9 +39,9 @@ export function exportSession(sessionId) {
   return request.get(`/chat/sessions/${sessionId}/export`, { params: { format: 'md' } })
 }
 
-/** 停止生成 */
-export function stopGeneration(sessionId) {
-  return request.post('/chat/stop', { session_id: sessionId })
+/** 停止生成（runId 精确停止当前流） */
+export function stopGeneration(sessionId, runId = null) {
+  return request.post('/chat/stop', { session_id: sessionId, run_id: runId })
 }
 
 /** 查询消息的 Agent 执行轨迹（回放） */

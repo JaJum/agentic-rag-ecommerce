@@ -247,3 +247,15 @@ async def test_business_route_not_cached(harness, monkeypatch):
     events = await harness["run"]("查询订单 ORD-20260905-0001")
     assert _done(events)["route"] == "business"
     assert harness["cache_sets"] == []
+
+
+@pytest.mark.asyncio
+async def test_run_registry_cleared_after_stream(harness):
+    """流结束后 finally 必须释放 session/run 标记，避免会话永久 busy。"""
+    chat_mod._active_runs.clear()
+    chat_mod._stop_events.clear()
+
+    await harness["run"]()
+
+    assert chat_mod._active_runs == {}
+    assert chat_mod._stop_events == {}
