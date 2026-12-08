@@ -20,6 +20,7 @@ from app.services.agent.catalog import get_catalog, match_fields, refresh_catalo
 from app.services.agent.handoff import create_handoff
 from app.services.agent.orders import find_order, format_order, is_valid_order_id
 from app.services.rag.retrieval import hybrid_search, is_relevant, rerank_top
+from app.utils.text_limit import limit_blocks
 
 log = get_logger(__name__)
 
@@ -34,14 +35,18 @@ ToolResult = tuple[str, dict[str, Any]]
 
 
 def format_contexts(contexts: list[dict[str, Any]]) -> str:
-    """把知识块格式化为带编号的文本，编号与 finalize 阶段 build_context_block 一致"""
-    blocks: list[str] = []
+    """把知识块格式化为带编号的文本，编号与 finalize 阶段 build_context_block 一致。
+
+    与生成层共用同一套单块/总量上限，避免工具结果绕过长度保护。
+    """
+    raw_blocks: list[tuple[str, str]] = []
     for i, c in enumerate(contexts, start=1):
         meta = c.get("meta") or {}
         source = c.get("doc_name") or meta.get("doc_name") or "未知来源"
         section = meta.get("section") or meta.get("product_id") or ""
         header = f"[{i}] 来源：{source}" + (f"（{section}）" if section else "")
-        blocks.append(f"{header}\n{c.get('text', '')}")
+        raw_blocks.append((header, c.get("text", "")))
+    blocks = [f"{header}\n{text}" for header, text in limit_blocks(raw_blocks)]
     return "\n\n".join(blocks)
 
 
