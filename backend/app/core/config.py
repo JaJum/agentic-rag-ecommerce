@@ -81,6 +81,7 @@ class Settings(BaseSettings):
     rerank_threshold_fusion: float = 0.02     # 跳过精排时的 RRF 融合分阈值（未重标定，仅兜底）
 
     # ---------- 性能 ----------
+    history_max_chars: int = 6000             # 会话历史字符预算（超出部分生成轻量摘要）
     rate_limit_chat_per_min: int = 10         # 每用户问答限流（次/分钟）
     llm_max_concurrency: int = 8              # LLM 并发信号量
     cache_ttl: int = 600                      # 问答缓存 TTL（秒）

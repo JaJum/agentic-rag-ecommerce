@@ -31,6 +31,7 @@ from app.services import session_service
 from app.services.agent.runner import run_agent_stream
 from app.services.cache import get_cache, qa_cache_key
 from app.services.llm import classify_llm_error, get_llm
+from app.services.memory import build_history
 from app.services.rag.fallback import is_business_query, make_general_messages
 from app.services.rag.generation import (
     FALLBACK_TEXT,
@@ -110,9 +111,12 @@ async def chat_stream(
     # 同一会话串行：先登记 run，再读写会话历史/消息，避免两条流交错落库
     run_id = _begin_run(session.id)
     try:
-        # 历史（改写用，取最近 6 条）
+        # 历史（改写/生成共用）：按字符预算保留最近消息 + 更早消息轻量摘要
         history_rows = await session_service.list_messages(db, session.id)
-        history = [{"role": m["role"], "content": m["content"]} for m in history_rows][-6:]
+        history = build_history(
+            history_rows,
+            max_chars=get_settings().history_max_chars,
+        )
 
         # 先落用户消息（生成失败历史也不丢）
         user_msg = Message(id=_uuid(), session_id=session.id, role="user", content=body.query)
