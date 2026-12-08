@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>118</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
+  <b>122</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 工具选择准确率 <b>95.8%</b>（精确口径）｜ 任务完成率 <b>95.8%</b>
 </p>
 
 <details>
@@ -146,6 +146,24 @@ flowchart LR
 - **CI 确定性回归**：`backend/tests/test_eval_cases.py` 在每次 CI 中校验 48 条数据集完整性、规则路由回归（C39 依赖多轮改写）与精确工具口径。
 - **真实 LLM 全量评测**：GitHub Actions 手动触发 `Agent Eval (manual)`，报告与逐条 JSON 作为 artifact 上传，不再依赖本地不可复现的数字。
 
+### 5.1 v2 多臂 / 多次评测（BM25 Lite，真实 LLM）
+
+单次自建集不足以支撑“Agent 比纯 RAG 更好”的结论，因此新增 `backend/scripts/eval_suite.py`：同一批 48 条用例可跑 `agent`、`rag_fast`、`agent_bm25`、`agent_no_rerank` 多臂，支持 3 次运行取 mean ± std，并按 case id 固定划分 dev / holdout。
+
+2026-12-08 的已提交实验：48 条 × `agent` / `rag_fast` × 3 次，BM25 Lite，288 个 case-run 中 **0 errors / 0 empty answers**。
+
+| 臂 | 任务完成 | 路由 | 工具 | 引用精度 | 句子支持 | 关键词召回 | P95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `agent` | 79.9% ± 1.0pp | 100.0% | 88.9% | 96.7% | 94.0% | 85.2% | 12976 ms |
+| `rag_fast` | 33.3% ± 0.0pp | 37.5% | 50.0% | 100.0% | 97.2% | 34.3% | 2347 ms |
+
+结论：在这组 BM25 Lite 条件下，Agent 任务完成率高约 46.5pp，代价是 P95 延迟高约 10.6s；引用精度和句子支持度保持 94% 以上。质量指标是词法代理，不是 LLM-as-judge，chitchat/拒答不计入质量均值。
+
+- 报告：[`docs/10-Agent评测报告-v2.md`](docs/10-Agent评测报告-v2.md)
+- 逐条 JSON：[`docs/agent_eval_v2.json`](docs/agent_eval_v2.json)
+- 复现：`cd backend && python scripts/eval_suite.py --arms agent,rag_fast --runs 3 --split all`
+- hybrid 消融：配置本地 BGE/reranker 后运行 `python scripts/eval_suite.py --arms all --runs 3 --split all`
+
 ## 6. 快速开始
 
 ### 方式 A：Lite 模式（推荐先跑这个，无需任何外部依赖）
@@ -262,7 +280,7 @@ agentic-rag-ecommerce/
 │   │   │   └── rag/          # 分块、检索、重排、生成、兜底、改写
 │   │   └── main.py
 │   ├── scripts/              # 数据生成、灌库、评测、Lite 演示
-│   └── tests/                # 118 个单元/集成测试
+│   └── tests/                # 122 个单元/集成测试
 ├── frontend/                 # Vue3 + Element Plus + ECharts
 │   ├── Dockerfile            # Node build → nginx
 │   └── nginx.conf            # SPA + /api 反向代理（SSE 关闭缓冲）

@@ -115,5 +115,38 @@ class Bm25Index:
         ]
 
 
+async def rebuild_from_db() -> int:
+    """从 chunks 表全量重建进程内索引。
+
+    独立 CLI（评测、脚本）不会走 FastAPI lifespan，必须显式调用，
+    否则 BM25 索引为空，Lite 检索会静默返回 0 条。
+    """
+    from sqlalchemy import select
+
+    from app.db.base import AsyncSessionLocal
+    from app.db.models import Chunk, Document
+
+    async with AsyncSessionLocal() as session:
+        rows = (await session.execute(
+            select(Chunk.id, Chunk.text, Chunk.chunk_type, Chunk.doc_id, Chunk.meta, Document.orig_name)
+            .join(Document, Chunk.doc_id == Document.id)
+        )).all()
+    bm25_index.rebuild([
+        (
+            row.id,
+            row.text,
+            {
+                "chunk_id": row.id,
+                "doc_id": row.doc_id,
+                "doc_name": row.orig_name,
+                "chunk_type": row.chunk_type,
+                **(row.meta or {}),
+            },
+        )
+        for row in rows
+    ])
+    return bm25_index.size()
+
+
 # 全局单例
 bm25_index = Bm25Index()

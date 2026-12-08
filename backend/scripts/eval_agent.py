@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.core.config import get_settings  # noqa: E402
 from app.services import embeddings, reranker  # noqa: E402
 from app.services.agent.runner import run_agent_stream  # noqa: E402
+from app.services.bm25_index import rebuild_from_db  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES_PATH = ROOT / "sample_data" / "agent_cases.jsonl"
@@ -225,6 +226,8 @@ async def main() -> None:
     cases = load_cases(args.limit, types)
     version = dataset_version(cases)
     settings = get_settings()
+    bm25_size = await rebuild_from_db()
+    print(f"[eval] bm25 size={bm25_size}", flush=True)
 
     # 预热：仅向量模式需要 BGE/reranker；Lite 模式（CI 默认）直接跳过
     if settings.vector_enabled:
