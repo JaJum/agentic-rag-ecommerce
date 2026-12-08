@@ -26,12 +26,26 @@ UPLOAD_DIR = Path(__file__).resolve().parents[3] / "data" / "uploads"
 
 
 async def run_ingest(doc_id: str) -> None:
-    """后台任务入口：跑完整入库链路（单文档失败不影响其它文档）"""
+    """后台任务入口：跑完整入库链路（单文档失败不影响其它文档）。
+
+    两阶段提交：
+    1. 新分块先向量化（旧向量不动）；
+    2. 用“排除旧文档 + 加入新分块”的视图重建 BM25；
+    3. 单事务切换 chunks（删旧、插新、置 completed）；
+    4. 切换成功后清理旧向量。
+
+    任一步失败：删除本次新写入的向量、恢复 BM25、保留旧 chunks/旧向量，
+    文档标记 failed 供重试，检索链路不会处于半坏状态。
+    """
     async with AsyncSessionLocal() as session:
         doc = await session.get(Document, doc_id)
         if doc is None:
             log.warning("ingest.doc_missing", doc_id=doc_id)
             return
+
+        old_chunk_ids: list[str] = []
+        staged_vector_ids: list[str] = []
+        bm25_rebuilt = False
         try:
             # 1. 解析（同步阻塞解析器放到线程池）
             await _set_stage(session, doc, "parsing", 10)
@@ -48,7 +62,43 @@ async def run_ingest(doc_id: str) -> None:
             await _set_stage(session, doc, "chunking", 55)
             chunks = build_chunks(parsed, doc.doc_type, doc.file_type)
 
-            # 4. 入库（幂等重建：先删旧分块再插新分块，reindex 复用同一流程）
+            # 记录旧版本 id：切换成功后用于清理旧向量，失败时用于恢复索引
+            old_chunk_ids = list(
+                (
+                    await session.execute(
+                        select(Chunk.id).where(Chunk.doc_id == doc.id)
+                    )
+                ).scalars()
+            )
+
+            # 4. 先写新向量（新 chunk id 与旧 id 不同，不会覆盖旧向量）
+            await _set_stage(session, doc, "embedding", 85)
+            vector_enabled = get_settings().vector_enabled
+            if vector_enabled and chunks:
+                ids = [c["id"] for c in chunks]
+                texts = [c["text"] for c in chunks]
+                metadatas = [_flat_meta(doc, c) for c in chunks]
+                # 若 add 中途失败，可能已写入部分向量，因此先登记再调用
+                staged_vector_ids = list(ids)
+                await asyncio.to_thread(
+                    vector_store.add_chunks, ids, texts, metadatas
+                )
+            else:
+                # Lite 模式：不写向量库，BM25 单路检索（chunks 表仍是 source of truth）
+                log.info("ingest.embedding_skipped", doc_id=doc.id)
+
+            # 5. 先在内存中构建“新状态”的 BM25（DB 尚未切换）
+            #    失败时旧索引保持原样；成功但后续 DB 失败时会在 except 中恢复。
+            await _set_stage(session, doc, "indexing", 95)
+            await _rebuild_bm25(
+                session,
+                exclude_doc_id=doc.id,
+                extra_chunks=chunks,
+                doc_name=doc.orig_name,
+            )
+            bm25_rebuilt = True
+
+            # 6. 单事务切换 chunks：删旧 + 插新 + 更新文档状态
             await session.execute(delete(Chunk).where(Chunk.doc_id == doc.id))
             session.add_all(
                 [
@@ -65,24 +115,28 @@ async def run_ingest(doc_id: str) -> None:
                 ]
             )
             doc.chunk_count = len(chunks)
+            doc.status = "completed"
+            doc.progress = 100
+            doc.error_msg = None
+            await session.commit()
+            # 已提交：后续即使缓存/目录刷新异常，也不能把线上新向量当成 staged 删除
+            staged_vector_ids = []
+            bm25_rebuilt = False
 
-            # 5. 向量化：BGE-M3 批量 → Chroma（幂等：先删该文档旧向量再写）
-            await _set_stage(session, doc, "embedding", 85)
-            if get_settings().vector_enabled:
-                ids = [c["id"] for c in chunks]
-                texts = [c["text"] for c in chunks]
-                metadatas = [_flat_meta(doc, c) for c in chunks]
-                await asyncio.to_thread(vector_store.delete_by_doc, doc.id)
-                await asyncio.to_thread(vector_store.add_chunks, ids, texts, metadatas)
-            else:
-                # Lite 模式：不写向量库，BM25 单路检索（chunks 表仍是 source of truth）
-                log.info("ingest.embedding_skipped", doc_id=doc.id)
+            # 7. DB 已切换，清理旧向量。向量是衍生索引，清理失败不回滚主数据。
+            if vector_enabled and old_chunk_ids:
+                try:
+                    await asyncio.to_thread(
+                        vector_store.delete_by_ids, old_chunk_ids
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    log.warning(
+                        "ingest.old_vector_cleanup_failed",
+                        doc_id=doc.id,
+                        count=len(old_chunk_ids),
+                        error=str(exc),
+                    )
 
-            # 6. 索引：BM25 全量重建（source of truth = MySQL chunks 表）
-            await _set_stage(session, doc, "indexing", 95)
-            await _rebuild_bm25(session)
-
-            await _set_stage(session, doc, "completed", 100)
             bump_index_version()  # 索引变化 → 问答缓存 key 失效
             # 参数块变化 → 刷新 Agent 商品目录（失败不影响入库结果）
             try:
@@ -94,6 +148,32 @@ async def run_ingest(doc_id: str) -> None:
             log.info("ingest.completed", doc_id=doc.id, chunks=len(chunks))
         except Exception as exc:  # noqa: BLE001 —— 兜底转 failed 状态
             await session.rollback()
+
+            # 清理本次新写入的向量（旧向量从未删除，旧数据仍可检索）
+            if staged_vector_ids:
+                try:
+                    await asyncio.to_thread(
+                        vector_store.delete_by_ids, staged_vector_ids
+                    )
+                except Exception as cleanup_exc:  # noqa: BLE001
+                    log.warning(
+                        "ingest.staged_vector_cleanup_failed",
+                        doc_id=doc.id,
+                        count=len(staged_vector_ids),
+                        error=str(cleanup_exc),
+                    )
+
+            # BM25 已切到新视图但 DB 未切换时，从 DB 恢复旧视图
+            if bm25_rebuilt:
+                try:
+                    await _rebuild_bm25(session)
+                except Exception as rebuild_exc:  # noqa: BLE001
+                    log.warning(
+                        "ingest.bm25_restore_failed",
+                        doc_id=doc.id,
+                        error=str(rebuild_exc),
+                    )
+
             await _mark_failed(session, doc, str(exc)[:500])
             log.error("ingest.failed", doc_id=doc.id, error=str(exc))
 
@@ -111,12 +191,31 @@ async def rebuild_bm25_index() -> None:
         await _rebuild_bm25(session)
 
 
-async def _rebuild_bm25(session) -> None:
-    """从 chunks 表全量重建 BM25（带 meta，Lite 模式单路检索可直接出引用）"""
-    rows = (await session.execute(
-        select(Chunk.id, Chunk.text, Chunk.chunk_type, Chunk.doc_id, Chunk.meta, Document.orig_name)
+async def _rebuild_bm25(
+    session,
+    *,
+    exclude_doc_id: str | None = None,
+    extra_chunks: list[dict] | None = None,
+    doc_name: str = "",
+) -> None:
+    """从 chunks 表构建 BM25（可选：排除某文档并叠加尚未落库的新分块）。
+
+    两阶段入库用这个视图在 DB 切换前验证新索引是否能构建成功。
+    """
+    stmt = (
+        select(
+            Chunk.id,
+            Chunk.text,
+            Chunk.chunk_type,
+            Chunk.doc_id,
+            Chunk.meta,
+            Document.orig_name,
+        )
         .join(Document, Chunk.doc_id == Document.id)
-    )).all()
+    )
+    if exclude_doc_id:
+        stmt = stmt.where(Chunk.doc_id != exclude_doc_id)
+    rows = (await session.execute(stmt)).all()
     pairs = [
         (
             r.id,
@@ -131,6 +230,20 @@ async def _rebuild_bm25(session) -> None:
         )
         for r in rows
     ]
+    for chunk in extra_chunks or []:
+        pairs.append(
+            (
+                chunk["id"],
+                chunk["text"],
+                {
+                    "chunk_id": chunk["id"],
+                    "doc_id": exclude_doc_id or "",
+                    "doc_name": doc_name,
+                    "chunk_type": chunk["chunk_type"],
+                    **(chunk.get("meta") or {}),
+                },
+            )
+        )
     await asyncio.to_thread(bm25_index.bm25_index.rebuild, pairs)
 
 
