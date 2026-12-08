@@ -98,6 +98,7 @@ class Document(Base):
     __table_args__ = (
         Index("ix_documents_status", "status"),
         Index("ix_documents_created", "created_at"),
+        Index("ix_documents_sha256", "sha256"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
@@ -106,6 +107,9 @@ class Document(Base):
     file_path: Mapped[str] = mapped_column(String(512), comment="存储相对路径（相对 data/uploads）")
     file_type: Mapped[str] = mapped_column(String(16), comment="md/txt/pdf/docx/csv/xlsx")
     size: Mapped[int] = mapped_column(BigInteger, comment="文件字节数")
+    sha256: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True, comment="文件内容 SHA-256（重复上传识别）"
+    )
     doc_type: Mapped[str] = mapped_column(
         Enum("auto", "param", "faq", "prose", name="doc_type"),
         default="auto",

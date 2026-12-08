@@ -3,6 +3,7 @@
 上传 → 后台异步入库；列表/详情/分块预览/重建索引/删除。
 """
 import asyncio
+import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
@@ -44,9 +45,32 @@ async def upload_documents(
 
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     created: list[Document] = []
+    new_docs: list[Document] = []
     for f in files:
         content = await f.read()
         ext = validate_upload(f.filename, len(content))
+        digest = hashlib.sha256(content).hexdigest()
+
+        # 幂等上传：同一内容已有未失败文档时直接复用，不重复分块/向量化。
+        # 失败文档允许重新上传，避免一次失败把内容永久锁死。
+        existing = (
+            await db.execute(
+                select(Document).where(
+                    Document.sha256 == digest,
+                    Document.status != "failed",
+                )
+            )
+        ).scalars().first()
+        if existing is not None:
+            log.info(
+                "documents.duplicate_skipped",
+                doc_id=existing.id,
+                sha256=digest,
+            )
+            if all(d.id != existing.id for d in created):
+                created.append(existing)
+            continue
+
         # 路径安全：原始文件名只做展示，存储名用 uuid（防穿越/中文路径问题）
         orig_name = Path(f.filename or "unnamed").name
         doc_id = gen_uuid()  # 先生成主键，供存储文件命名
@@ -59,15 +83,17 @@ async def upload_documents(
             file_path=fname,
             file_type=ext.lstrip("."),
             size=len(content),
+            sha256=digest,
             doc_type=doc_type,
             status="uploaded",
             created_by=admin.id,
         )
         db.add(doc)
         created.append(doc)
+        new_docs.append(doc)
 
     await db.commit()
-    for doc in created:
+    for doc in new_docs:
         tasks.submit_ingest(doc.id)  # 异步入库，接口立即返回
     return created
 

@@ -41,6 +41,7 @@ def test_fresh_database_upgrade_creates_full_schema(tmp_path):
     assert {"users", "messages", "qa_logs", "documents", "chunks"} <= _tables(db_path)
     assert "must_change_password" in _columns(db_path, "users")
     assert {"route", "tool_count"} <= _columns(db_path, "qa_logs")
+    assert "sha256" in _columns(db_path, "documents")
 
 
 def test_existing_database_stamp_then_upgrade_adds_columns(tmp_path):
@@ -78,3 +79,34 @@ def test_existing_database_stamp_then_upgrade_adds_columns(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "must_change_password" in _columns(db_path, "users")
     assert {"route", "tool_count"} <= _columns(db_path, "qa_logs")
+
+
+def test_existing_documents_table_gets_sha256(tmp_path):
+    """旧库已有 documents 表：升级 head 时补 sha256 列与索引。"""
+    db_path = tmp_path / "old_documents.db"
+    with sqlite3.connect(db_path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE documents (
+                id VARCHAR(36) PRIMARY KEY,
+                filename VARCHAR(255),
+                orig_name VARCHAR(255),
+                file_path VARCHAR(512),
+                file_type VARCHAR(16),
+                size BIGINT,
+                doc_type VARCHAR(16),
+                status VARCHAR(16),
+                progress INTEGER,
+                error_msg VARCHAR(512),
+                chunk_count INTEGER,
+                created_by BIGINT,
+                created_at DATETIME,
+                updated_at DATETIME
+            );
+            """
+        )
+    stamp = _run_alembic(["stamp", "b1c2d3e4f5a6"], db_path)
+    assert stamp.returncode == 0, stamp.stderr
+    result = _run_alembic(["upgrade", "head"], db_path)
+    assert result.returncode == 0, result.stderr
+    assert "sha256" in _columns(db_path, "documents")

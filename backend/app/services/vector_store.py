@@ -74,10 +74,19 @@ def add_chunks(ids: list[str], texts: list[str], metadatas: list[dict]) -> None:
 
 
 def delete_by_doc(doc_id: str) -> None:
-    """按文档删除全部向量（删除文档/重建前调用）"""
+    """按文档删除全部向量（删除文档时调用）"""
     with _chroma_lock:
         get_vector_store().delete(where={"doc_id": doc_id})
     log.info("vector_store.deleted_by_doc", doc_id=doc_id)
+
+
+def delete_by_ids(ids: list[str]) -> None:
+    """按 chunk id 删除向量（入库回滚 / 清理旧版本时调用）。"""
+    if not ids:
+        return
+    with _chroma_lock:
+        get_vector_store().delete(ids=ids)
+    log.info("vector_store.deleted_by_ids", count=len(ids))
 
 
 def count() -> int:
