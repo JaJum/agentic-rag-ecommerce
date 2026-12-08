@@ -26,8 +26,10 @@ import argparse
 import asyncio
 import hashlib
 import json
+import platform
 import re
 import statistics
+import subprocess
 import sys
 import time
 from contextlib import contextmanager
@@ -42,10 +44,12 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.core.config import get_settings  # noqa: E402
 from app.services import embeddings, reranker  # noqa: E402
+from app.services.agent.prompts import AGENT_SYSTEM_PROMPT  # noqa: E402
 from app.services.agent.runner import run_agent_stream  # noqa: E402
 from app.services.bm25_index import rebuild_from_db  # noqa: E402
 from app.services.llm import get_llm  # noqa: E402
-from app.services.rag.fallback import FALLBACK_TEXT  # noqa: E402
+from app.services.rag.fallback import FALLBACK_TEXT, GENERAL_SYSTEM_PROMPT  # noqa: E402
+from app.services.rag.generation import SYSTEM_PROMPT as RAG_SYSTEM_PROMPT  # noqa: E402
 from app.services.rag.generation import make_messages  # noqa: E402
 from app.services.rag.retrieval import hybrid_search, is_relevant, rerank_top  # noqa: E402
 from app.services.rag.rewrite import rewrite_query  # noqa: E402
@@ -448,6 +452,105 @@ def render_report(payload: dict) -> str:
     return "\n".join(lines)
 
 
+def _git(*args: str) -> str:
+    """读取 git 信息；非 git 环境/命令失败时返回空串。"""
+    try:
+        return subprocess.check_output(
+            ["git", *args],
+            cwd=ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def build_manifest(settings, cases: list[dict], args) -> dict:
+    """评测 manifest：代码、提示词、数据与关键配置，保证可复现。"""
+    prompts = {
+        "agent": AGENT_SYSTEM_PROMPT,
+        "rag": RAG_SYSTEM_PROMPT,
+        "general": GENERAL_SYSTEM_PROMPT,
+    }
+    prompt_hashes = {
+        name: hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+        for name, text in prompts.items()
+    }
+    return {
+        "git_sha": _git("rev-parse", "HEAD"),
+        "git_dirty": bool(_git("status", "--porcelain")),
+        "python": platform.python_version(),
+        "prompt_hash": hashlib.sha256(
+            "\n---\n".join(prompts.values()).encode("utf-8")
+        ).hexdigest()[:16],
+        "prompt_hashes": prompt_hashes,
+        "config": {
+            "llm_model": settings.llm_model,
+            "llm_rewrite_model": settings.llm_rewrite_model or settings.llm_model,
+            "retrieval_mode": settings.retrieval_mode,
+            "embedding_provider": settings.embedding_provider,
+            "rerank_provider": settings.rerank_provider,
+            "agent_max_steps": settings.agent_max_steps,
+            "agent_tool_timeout_s": settings.agent_tool_timeout_s,
+            "history_max_chars": getattr(settings, "history_max_chars", None),
+            "mock_llm": settings.mock_llm,
+        },
+        "dataset_version": dataset_version(cases),
+        "cases": [c["id"] for c in cases],
+        "args": {
+            "arms": args.arms,
+            "runs": args.runs,
+            "split": args.split,
+            "limit": args.limit,
+            "types": args.types,
+        },
+    }
+
+
+def _metric_mean(metric) -> float | None:
+    """summary 中是 {mean,std,values}；兼容已经是标量的情况。"""
+    if isinstance(metric, dict):
+        return metric.get("mean")
+    return metric
+
+
+def enforce_gate(metrics: dict, args) -> None:
+    """按阈值检查主臂指标；不满足时退出码 1。"""
+    checks: list[tuple[str, float | None, float]] = []
+    if args.fail_under_route is not None:
+        checks.append(("route_accuracy", _metric_mean(metrics.get("route_accuracy")), args.fail_under_route))
+    if args.fail_under_tools is not None:
+        checks.append(("tool_accuracy", _metric_mean(metrics.get("tool_accuracy")), args.fail_under_tools))
+    if args.fail_under_refusal is not None:
+        checks.append(("refusal_accuracy", _metric_mean(metrics.get("refusal_accuracy")), args.fail_under_refusal))
+    if args.fail_under_task is not None:
+        checks.append(("task_completion", _metric_mean(metrics.get("task_completion")), args.fail_under_task))
+
+    failed = False
+    for name, value, threshold in checks:
+        passed = value is not None and value >= threshold
+        print(
+            f"[eval-gate] {name}={value:.4f} (>= {threshold:.4f}) {'OK' if passed else 'FAIL'}",
+            flush=True,
+        )
+        failed = failed or not passed
+
+    if args.max_errors is not None:
+        value = _metric_mean(metrics.get("errors")) or 0.0
+        passed = value <= args.max_errors
+        print(f"[eval-gate] errors={value:.0f} (<= {args.max_errors}) {'OK' if passed else 'FAIL'}", flush=True)
+        failed = failed or not passed
+    if args.max_empty is not None:
+        value = _metric_mean(metrics.get("empty_answers")) or 0.0
+        passed = value <= args.max_empty
+        print(f"[eval-gate] empty_answers={value:.0f} (<= {args.max_empty}) {'OK' if passed else 'FAIL'}", flush=True)
+        failed = failed or not passed
+
+    if failed:
+        raise SystemExit("[eval-gate] 质量门禁未通过")
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--arms", default=DEFAULT_ARMS, help=f"逗号分隔或 all：{ALL_ARMS}")
@@ -457,6 +560,13 @@ async def main() -> None:
     parser.add_argument("--types", default=None)
     parser.add_argument("--out", default=str(ROOT / "docs" / "10-Agent评测报告-v2.md"))
     parser.add_argument("--json-out", default=str(ROOT / "docs" / "agent_eval_v2.json"))
+    parser.add_argument("--gate-arm", default="agent", help="用于质量门禁的臂")
+    parser.add_argument("--fail-under-route", type=float, default=None)
+    parser.add_argument("--fail-under-tools", type=float, default=None)
+    parser.add_argument("--fail-under-refusal", type=float, default=None)
+    parser.add_argument("--fail-under-task", type=float, default=None)
+    parser.add_argument("--max-errors", type=int, default=None)
+    parser.add_argument("--max-empty", type=int, default=None)
     args = parser.parse_args()
 
     arm_names = list(ARM_CONFIGS) if args.arms.strip() == "all" else [
@@ -489,6 +599,7 @@ async def main() -> None:
 
     meta = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "manifest": build_manifest(settings, cases, args),
         "model": settings.llm_model,
         "mock_llm": settings.mock_llm,
         "retrieval_mode": settings.retrieval_mode,
@@ -534,6 +645,10 @@ async def main() -> None:
     json_out.parent.mkdir(parents=True, exist_ok=True)
     json_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nreport -> {out}\njson   -> {json_out}", flush=True)
+
+    if args.gate_arm not in payload["arms"]:
+        raise SystemExit(f"--gate-arm {args.gate_arm} 不在本次评测臂中：{list(payload['arms'])}")
+    enforce_gate(payload["arms"][args.gate_arm]["summary"]["all"], args)
 
 
 if __name__ == "__main__":

@@ -58,19 +58,28 @@ jobs:
       - name: Agent eval (Lite, deterministic smoke)
         run: python backend/scripts/eval_agent.py --limit 6 --out artifacts/agent_eval_lite.md
 
-      - name: Agent eval suite smoke (Lite, multi-arm)
+      - name: Prepare full eval database
+        env:
+          DATABASE_URL: "sqlite+aiosqlite:///./ci_eval.db"
         run: |
-          python backend/scripts/eval_suite.py             --arms agent,rag_fast             --runs 1             --limit 6             --out artifacts/agent_eval_suite.md             --json-out artifacts/agent_eval_suite.json
+          python -m alembic upgrade head
+          python backend/scripts/seed_demo.py --reset
 
-      - name: Upload eval smoke artifact
+      - name: Agent eval gate (Lite, 48 cases)
+        env:
+          DATABASE_URL: "sqlite+aiosqlite:///./ci_eval.db"
+        run: |
+          python backend/scripts/eval_suite.py             --arms agent,rag_fast             --runs 1             --gate-arm agent             --fail-under-route 0.95             --fail-under-tools 0.80             --fail-under-refusal 0.95             --max-errors 0             --max-empty 0             --out artifacts/agent_eval_gate.md             --json-out artifacts/agent_eval_gate.json
+
+      - name: Upload eval artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: agent-eval-lite-smoke
+          name: agent-eval-lite
           path: |
             artifacts/agent_eval_lite.md
             artifacts/agent_eval_results.json
-            artifacts/agent_eval_suite.md
-            artifacts/agent_eval_suite.json
+            artifacts/agent_eval_gate.md
+            artifacts/agent_eval_gate.json
           if-no-files-found: error
 
   docker:

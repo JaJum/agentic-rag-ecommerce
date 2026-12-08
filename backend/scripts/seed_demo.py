@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.core.config import get_settings  # noqa: E402
 from app.db.base import AsyncSessionLocal, engine  # noqa: E402
 from app.db.models import Chunk, Document, gen_uuid  # noqa: E402
 from app.services import vector_store  # noqa: E402
@@ -37,8 +38,9 @@ FILES = [
 async def reset_documents() -> None:
     async with AsyncSessionLocal() as db:
         docs = (await db.execute(select(Document))).scalars().all()
-        for doc in docs:
-            vector_store.delete_by_doc(doc.id)
+        if get_settings().vector_enabled:
+            for doc in docs:
+                vector_store.delete_by_doc(doc.id)
         await db.execute(delete(Chunk))
         await db.execute(delete(Document))
         await db.commit()
