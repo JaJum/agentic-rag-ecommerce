@@ -8,6 +8,7 @@ import threading
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.core.url_policy import validate_provider_url
 from app.services.embeddings import resolve_device
 
 log = get_logger(__name__)
@@ -53,6 +54,12 @@ def _rerank_api(query: str, texts: list[str]) -> list[float]:
 
     settings = get_settings()
     base = (settings.rerank_api_base or settings.llm_base_url).rstrip("/")
+    validate_provider_url(
+        base,
+        allow_local=settings.allow_local_provider,
+        resolve_dns=True,
+        field="RERANK_API_BASE",
+    )
     key = settings.rerank_api_key or settings.resolved_llm_api_key
     resp = httpx.post(
         f"{base}/rerank",

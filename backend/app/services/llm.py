@@ -11,6 +11,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, Too
 from langchain_openai import ChatOpenAI
 
 from app.core.config import get_settings
+from app.core.url_policy import validate_provider_url
 
 _ORDER = re.compile(r"ORD-\d{8}-\d{4}", re.IGNORECASE)
 _ORDER_HINT = re.compile(r"(订单|物流|快递|发货|签收|运单)")
@@ -116,6 +117,13 @@ def get_llm(model: str | None = None, streaming: bool = True, temperature: float
     settings = get_settings()
     if settings.mock_llm:
         return MockChatModel(streaming=streaming)
+    # 调用期再做一次 DNS 解析校验，防止域名解析到内网/元数据地址（SSRF）
+    validate_provider_url(
+        settings.llm_base_url,
+        allow_local=settings.allow_local_provider,
+        resolve_dns=True,
+        field="LLM_BASE_URL",
+    )
     return ChatOpenAI(
         api_key=settings.resolved_llm_api_key,
         base_url=settings.llm_base_url,
@@ -127,3 +135,20 @@ def get_llm(model: str | None = None, streaming: bool = True, temperature: float
         # 仅 LLM_SEND_THINKING_PARAM=true 时透传 enable_thinking（Qwen 系专用参数）
         extra_body=settings.thinking_extra_body or None,
     )
+
+
+def classify_llm_error(exc: BaseException) -> tuple[str, str]:
+    """把 provider 异常映射成稳定的 SSE 错误码与用户可读文案。"""
+    name = type(exc).__name__.lower()
+    status = getattr(exc, "status_code", None)
+    text = str(exc).lower()
+
+    if status == 401 or "authentication" in name or "invalid api key" in text:
+        return "LLM_AUTH_FAILED", "模型鉴权失败，请检查 API Key 与 Base URL"
+    if status == 429 or "ratelimit" in name or "rate limit" in text:
+        return "LLM_RATE_LIMITED", "模型请求过于频繁，请稍后重试"
+    if status in (408, 504) or "timeout" in name:
+        return "LLM_TIMEOUT", "模型响应超时，请稍后重试"
+    if status == 400 or "badrequest" in name:
+        return "LLM_BAD_REQUEST", "模型请求参数不合法，请检查模型配置"
+    return "LLM_ERROR", "生成失败，请稍后重试"
