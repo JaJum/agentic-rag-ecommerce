@@ -60,9 +60,10 @@ class ChatStreamRequest(BaseModel):
 
 
 class SessionIdIn(BaseModel):
-    """仅含会话 id 的请求（停止生成等）"""
+    """会话 id + 可选 run id（停止生成时按 run 精确停止）"""
 
     session_id: str
+    run_id: Optional[str] = Field(None, max_length=64, description="当前生成的 run id")
 
 
 class FeedbackIn(BaseModel):

@@ -129,6 +129,7 @@ const { streamChat } = useSSE()
 
 const sessions = ref([])
 const activeSessionId = ref(null)
+const activeRunId = ref(null)
 const messages = ref([])
 const input = ref('')
 const streaming = ref(false)
@@ -227,6 +228,7 @@ async function onSend() {
         onEvent(event, data) {
           if (event === 'meta') {
             activeSessionId.value = data.session_id
+            activeRunId.value = data.run_id || data.message_id || null
             if (data.answer_source === 'general') botMsg.status = 'general'
           } else if (event === 'citation') {
             botMsg.citations.push(data)
@@ -285,13 +287,19 @@ async function onSend() {
       abortController.signal
     )
   } catch (e) {
-    if (e.name !== 'AbortError') {
+    if (e.status === 409 || e.code === 'SESSION_BUSY') {
+      // 同一会话已有生成任务：撤回本地乐观消息，避免历史重复
+      messages.value = messages.value.filter((m) => m !== userMsg && m !== botMsg)
+      botMsg.streaming = false
+      ElMessage.warning(e.message || '当前会话正在生成，请稍候或先停止')
+    } else if (e.name !== 'AbortError') {
       ElMessage.error('网络异常，请重试')
       botMsg.content = botMsg.content || '⚠️ 生成失败，请重试'
     }
     botMsg.streaming = false
   } finally {
     streaming.value = false
+    activeRunId.value = null
     abortController = null
     loadSessions() // 刷新会话（标题/时间更新）
     await scrollToBottom()
@@ -301,7 +309,7 @@ async function onSend() {
 /** 停止生成（服务端停止 + 客户端中断） */
 async function onStop() {
   if (activeSessionId.value) {
-    await stopGeneration(activeSessionId.value).catch(() => {})
+    await stopGeneration(activeSessionId.value, activeRunId.value).catch(() => {})
   }
   abortController?.abort()
 }

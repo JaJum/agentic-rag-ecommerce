@@ -44,8 +44,11 @@ from app.utils.sensitive import check_sensitive, clean_input
 router = APIRouter(tags=["问答"])
 log = get_logger(__name__)
 
-# 停止生成：session_id → Event（POST /chat/stop 置位，流式循环检测）
+# 停止生成：run_id → Event（POST /chat/stop 按 run 置位，流式循环检测）
 _stop_events: dict[str, asyncio.Event] = {}
+
+# 同一会话同时只允许一个生成任务：session_id → run_id
+_active_runs: dict[str, str] = {}
 
 # LLM 并发信号量：限并发防 API 过载
 _llm_semaphore: asyncio.Semaphore | None = None
@@ -59,6 +62,26 @@ def _get_llm_semaphore() -> asyncio.Semaphore:
 
         _llm_semaphore = asyncio.Semaphore(get_settings().llm_max_concurrency)
     return _llm_semaphore
+
+
+def _begin_run(session_id: str) -> str:
+    """登记会话运行；同一会话已有生成任务时 409。"""
+    if session_id in _active_runs:
+        raise BizError(
+            "当前会话正在生成，请稍候或先停止",
+            code="SESSION_BUSY",
+            status_code=409,
+        )
+    run_id = _uuid()
+    _active_runs[session_id] = run_id
+    return run_id
+
+
+def _end_run(session_id: str, run_id: str) -> None:
+    """释放会话运行标记与停止信号；只清理匹配的 run，避免误删后续请求。"""
+    if _active_runs.get(session_id) == run_id:
+        _active_runs.pop(session_id, None)
+    _stop_events.pop(run_id, None)
 
 
 @router.post("/chat/stream", summary="SSE 流式问答")
@@ -84,24 +107,30 @@ async def chat_stream(
     else:
         session = await session_service.create_session(db, user.id)
 
-    # 历史（改写用，取最近 6 条）
-    history_rows = await session_service.list_messages(db, session.id)
-    history = [{"role": m["role"], "content": m["content"]} for m in history_rows][-6:]
+    # 同一会话串行：先登记 run，再读写会话历史/消息，避免两条流交错落库
+    run_id = _begin_run(session.id)
+    try:
+        # 历史（改写用，取最近 6 条）
+        history_rows = await session_service.list_messages(db, session.id)
+        history = [{"role": m["role"], "content": m["content"]} for m in history_rows][-6:]
 
-    # 先落用户消息（生成失败历史也不丢）
-    user_msg = Message(id=_uuid(), session_id=session.id, role="user", content=body.query)
-    db.add(user_msg)
-    # 首问自动命名会话
-    if session.title == "新会话":
-        session.title = body.query[:30]
-    await db.commit()
+        # 先落用户消息（生成失败历史也不丢）
+        user_msg = Message(id=_uuid(), session_id=session.id, role="user", content=body.query)
+        db.add(user_msg)
+        # 首问自动命名会话
+        if session.title == "新会话":
+            session.title = body.query[:30]
+        await db.commit()
+    except Exception:
+        _end_run(session.id, run_id)
+        raise
 
     stop_event = asyncio.Event()
-    _stop_events[session.id] = stop_event
+    _stop_events[run_id] = stop_event
+    assistant_msg_id = run_id
 
     async def event_gen():
         content = ""
-        assistant_msg_id = _uuid()
         t_start = time.perf_counter()
         first_token_ms = None
         token_usage = None
@@ -115,6 +144,7 @@ async def chat_stream(
                 cached_msg_id = _uuid()
                 yield _sse("meta", {
                     "message_id": cached_msg_id,
+                    "run_id": run_id,
                     "session_id": session.id,
                     "rewritten_query": cached["rewritten_query"],
                     "retrieval_ms": 0,
@@ -151,6 +181,7 @@ async def chat_stream(
                 try:
                     yield _sse("meta", {
                         "message_id": assistant_msg_id,
+                        "run_id": run_id,
                         "session_id": session.id,
                         "agent_enabled": True,
                         "retrieval_ms": 0,
@@ -347,6 +378,7 @@ async def chat_stream(
                 # ③-b 闲聊/通用问题 → 大模型直接回答（标注非知识库来源，无引用）
                 yield _sse("meta", {
                     "message_id": assistant_msg_id,
+                    "run_id": run_id,
                     "session_id": session.id,
                     "rewritten_query": rewritten,
                     "retrieval_ms": retrieval_ms,
@@ -392,6 +424,7 @@ async def chat_stream(
             # ④ meta + citation 事件（先给引用面板数据）
             yield _sse("meta", {
                 "message_id": assistant_msg_id,
+                "run_id": run_id,
                 "session_id": session.id,
                 "rewritten_query": rewritten,
                 "retrieval_ms": retrieval_ms,
@@ -472,7 +505,7 @@ async def chat_stream(
             if not persisted and content:
                 await _persist_message(session.id, assistant_msg_id, "assistant",
                                        content, None, [], "partial", None)
-            _stop_events.pop(session.id, None)
+            _end_run(session.id, run_id)
 
     return EventSourceResponse(event_gen(), ping=15)
 
@@ -483,12 +516,18 @@ async def stop_generation(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """停止指定会话的流式生成（服务端置停止标记）"""
+    """停止指定会话的当前 run（服务端置停止标记）。"""
     await session_service.get_user_session(db, user.id, body.session_id)
-    event = _stop_events.get(body.session_id)
+
+    active_run_id = _active_runs.get(body.session_id)
+    if body.run_id and active_run_id and body.run_id != active_run_id:
+        # 只允许停当前活动 run，避免用旧 run_id 误停后续请求
+        raise BizError("该生成任务已结束", code="RUN_NOT_FOUND", status_code=404)
+    run_id = body.run_id or active_run_id
+    event = _stop_events.get(run_id) if run_id else None
     if event:
         event.set()
-    return {"message": "已请求停止"}
+    return {"message": "已请求停止", "run_id": run_id}
 
 
 @router.get("/chat/messages/{message_id}/citations", summary="回答的引用列表")

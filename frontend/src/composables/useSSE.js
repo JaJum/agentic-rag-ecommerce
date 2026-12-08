@@ -22,7 +22,17 @@ export function useSSE() {
       signal
     })
     if (!resp.ok) {
-      throw new Error(`流式请求失败: ${resp.status}`)
+      // 解析后端统一错误体 {code, message}，让 409 SESSION_BUSY 等状态可被 UI 识别
+      let payload = null
+      try {
+        payload = await resp.json()
+      } catch {
+        /* 非 JSON 错误体 */
+      }
+      const err = new Error(payload?.message || `流式请求失败: ${resp.status}`)
+      err.status = resp.status
+      err.code = payload?.code
+      throw err
     }
 
     const reader = resp.body.getReader()
