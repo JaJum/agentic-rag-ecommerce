@@ -360,12 +360,17 @@ async def _escalate_to_human_impl(
     """escalate_to_human 的实际实现"""
     settings = get_settings()
     configurable = (config or {}).get("configurable", {}) if isinstance(config, dict) else {}
+    session_id = configurable.get("session_id")
+    run_id = configurable.get("run_id")
+    # 幂等键只由服务端上下文生成，绝不接受 LLM 参数
+    idempotency_key = f"{session_id}:{run_id}" if session_id and run_id else None
     record = await create_handoff(
         reason=reason,
         summary=summary,
-        session_id=configurable.get("session_id"),
+        session_id=session_id,
         user_id=configurable.get("user_id"),
         persist=settings.agent_allow_write_tools,
+        idempotency_key=idempotency_key,
     )
     text = f"已为你创建转人工工单：{record['ticket_id']}，客服将在 24 小时内联系你。"
     if not record["persisted"]:

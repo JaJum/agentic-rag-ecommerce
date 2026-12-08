@@ -34,7 +34,7 @@ An Agentic RAG customer-service prototype for e-commerce. A LangGraph state mach
 
 - **Agentic RAG 编排**：`route → general_chat / rag_fast / agent ⇄ tools → collect → finalize → verify`，单跳问题走快速路径，业务/多跳问题才进工具循环。
 - **6 个业务工具**：知识库检索、商品参数、商品对比、订单查询、售后政策、转人工；工具失败返回澄清文案而不是硬报错。
-- **可控性优先**：最大工具步数、整体超时、单工具超时、重复工具调用过滤、引用编号校验、Agent 异常自动降级回原 RAG。
+- **可控性优先**：最大工具步数、整体超时、单工具超时、重复工具调用过滤、转人工写操作幂等、引用编号校验、Agent 异常自动降级回原 RAG。
 - **可观测**：每次运行的 `agent_runs / agent_steps` 落库，SSE 实时推送 `step / tool_call / tool_result / token / citation`，历史消息可回放轨迹，Dashboard 展示路由分布、工具成功率与 P95。
 - **可复现**：固定种子生成 72 商品 / 6 品类 / 164 chunks；48 条评测集覆盖闲聊、单跳、多跳、业务办理、库外拒答、Prompt 注入、多轮指代。
 - **零依赖演示**：`python scripts/demo.py` 一条命令跑通全链路（SQLite + BM25 + Mock LLM），不需要 API Key、GPU、MySQL。

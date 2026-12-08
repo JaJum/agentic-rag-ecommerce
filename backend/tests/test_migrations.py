@@ -42,6 +42,7 @@ def test_fresh_database_upgrade_creates_full_schema(tmp_path):
     assert "must_change_password" in _columns(db_path, "users")
     assert {"route", "tool_count"} <= _columns(db_path, "qa_logs")
     assert "sha256" in _columns(db_path, "documents")
+    assert "idempotency_key" in _columns(db_path, "handoff_tickets")
 
 
 def test_existing_database_stamp_then_upgrade_adds_columns(tmp_path):
