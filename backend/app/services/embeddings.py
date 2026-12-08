@@ -9,6 +9,7 @@ from pathlib import Path
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.core.url_policy import validate_provider_url
 
 log = get_logger(__name__)
 
@@ -35,10 +36,17 @@ def get_embedding_model():
         if provider == "api":
             from langchain_openai import OpenAIEmbeddings
 
+            base_url = settings.embedding_api_base or settings.llm_base_url
+            validate_provider_url(
+                base_url,
+                allow_local=settings.allow_local_provider,
+                resolve_dns=True,
+                field="EMBEDDING_API_BASE",
+            )
             _model = OpenAIEmbeddings(
                 model=settings.embedding_api_model,
                 api_key=settings.embedding_api_key or settings.resolved_llm_api_key,
-                base_url=settings.embedding_api_base or settings.llm_base_url,
+                base_url=base_url,
                 # 关键：非 OpenAI 服务不接受 tiktoken 切好的 token 数组，必须传纯文本
                 check_embedding_ctx_length=False,
                 chunk_size=16,

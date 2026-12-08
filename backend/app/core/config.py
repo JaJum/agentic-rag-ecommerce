@@ -5,8 +5,10 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.core.url_policy import validate_provider_url
 
 # 本文件位于 backend/app/core/，项目根目录向上三级
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -19,6 +21,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE), env_file_encoding="utf-8", extra="ignore"
     )
+
+    # ---------- Provider endpoint 安全 ----------
+    allow_local_provider: bool = False        # 允许 Ollama/LM Studio 等本地/私网 endpoint（http 也需此项）
 
     # ---------- LLM（任意 OpenAI 兼容接口：DeepSeek / OpenAI / Kimi / 智谱 / Ollama ...） ----------
     llm_api_key: str = ""                     # 通用 API Key（推荐）
@@ -104,6 +109,17 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""
     langsmith_project: str = "agentic-rag-ecommerce"
+
+    @field_validator("llm_base_url", "embedding_api_base", "rerank_api_base")
+    @classmethod
+    def _check_provider_url(cls, value: str, info) -> str:
+        """启动期做字面量校验；DNS 解析后的内网检查在调用期执行。"""
+        return validate_provider_url(
+            value,
+            allow_local=bool(info.data.get("allow_local_provider", False)),
+            resolve_dns=False,
+            field=info.field_name.upper(),
+        )
 
     @property
     def cors_origin_list(self) -> list[str]:

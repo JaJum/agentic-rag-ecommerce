@@ -30,7 +30,7 @@ from app.schemas.chat import ChatStreamRequest, FeedbackIn, SessionIdIn
 from app.services import session_service
 from app.services.agent.runner import run_agent_stream
 from app.services.cache import get_cache, qa_cache_key
-from app.services.llm import get_llm
+from app.services.llm import classify_llm_error, get_llm
 from app.services.rag.fallback import is_business_query, make_general_messages
 from app.services.rag.generation import (
     FALLBACK_TEXT,
@@ -499,7 +499,8 @@ async def chat_stream(
             })
         except Exception as exc:  # noqa: BLE001 —— SSE 内异常转 error 事件
             log.error("chat.stream_error", error=str(exc), exc_info=True)
-            yield _sse("error", {"code": "LLM_ERROR", "message": "生成失败，请稍后重试"})
+            code, message = classify_llm_error(exc)
+            yield _sse("error", {"code": code, "message": message})
         finally:
             # 断连/中断兜底：已生成内容存为 partial（历史可看）
             if not persisted and content:
