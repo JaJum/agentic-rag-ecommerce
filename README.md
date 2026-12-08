@@ -214,7 +214,7 @@ python -m pytest tests -q
 ruff check backend
 
 # 修改依赖后重新生成锁文件（在项目根目录）
-uv pip compile backend/requirements.txt --python-version 3.12 --no-header -o backend/requirements.lock
+uv pip compile backend/requirements.txt --universal --python-version 3.12 --no-header -o backend/requirements.lock
 ```
 
 CI（GitHub Actions）在 Lite 模式下执行 ruff + pytest + demo 冒烟 + 6 条 eval 冒烟，并构建前端；真实 LLM 的 48 条全量评测通过手动 workflow `Agent Eval (manual)` 运行并上传报告 artifact。
