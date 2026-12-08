@@ -152,7 +152,7 @@ flowchart LR
 
 ```bash
 cd backend
-pip install -r requirements.txt
+pip install -r requirements.lock
 python scripts/demo.py
 ```
 
@@ -175,7 +175,7 @@ python scripts/demo.py
 
 ```bash
 # 依赖 + 数据库迁移（在项目根目录）
-pip install -r backend/requirements.txt
+pip install -r backend/requirements.lock
 python -m alembic upgrade head
 
 # 后端
@@ -193,7 +193,7 @@ npm run dev
 - 健康检查：http://127.0.0.1:8000/api/v1/health
 - Swagger：http://127.0.0.1:8000/docs
 
-复制 `.env.example` 为 `.env` 后填写 `LLM_API_KEY`、MySQL、`SECRET_KEY` 与 `BOOTSTRAP_ADMIN_PASSWORD`（管理员密码至少 8 位；模板内置 DeepSeek / OpenAI / Kimi / 智谱 / Ollama 等预设，任意 OpenAI 兼容接口均可）。若不想下载本地模型，可设 `EMBEDDING_PROVIDER=api` + `RERANK_PROVIDER=api`（或 `none`），全链路只依赖 API。首次启动会创建管理员，首次登录强制修改密码；Lite 模式未配置 `BOOTSTRAP_ADMIN_PASSWORD` 时会生成随机密码并写入 `.run/bootstrap-admin.txt`，不再使用公开默认口令。生产部署请设置 `APP_ENV=production`，并显式提供 `BOOTSTRAP_ADMIN_PASSWORD`。
+复制 `.env.example` 为 `.env` 后填写 `LLM_API_KEY`、MySQL、`SECRET_KEY` 与 `BOOTSTRAP_ADMIN_PASSWORD`（管理员密码至少 8 位；模板内置 DeepSeek / OpenAI / Kimi / 智谱 / Ollama 等预设，任意 OpenAI 兼容接口均可）。若不想下载本地模型，可设 `EMBEDDING_PROVIDER=api` + `RERANK_PROVIDER=api`（或 `none`），全链路只依赖 API。`requirements-ai.txt` 含 torch/CUDA/Chroma 等平台相关重依赖，不纳入 `requirements.lock`，请按本机环境单独安装。首次启动会创建管理员，首次登录强制修改密码；Lite 模式未配置 `BOOTSTRAP_ADMIN_PASSWORD` 时会生成随机密码并写入 `.run/bootstrap-admin.txt`，不再使用公开默认口令。生产部署请设置 `APP_ENV=production`，并显式提供 `BOOTSTRAP_ADMIN_PASSWORD`。
 
 > 已有旧库首次接入 Alembic：先执行 `python -m alembic stamp a269dc6291ef` 标记基线，再执行 `python -m alembic upgrade head` 补齐新增列。空库直接 `upgrade head` 即可。
 
@@ -212,6 +212,9 @@ python scripts/eval_agent.py
 # 单元测试 / 静态检查
 python -m pytest tests -q
 ruff check backend
+
+# 修改依赖后重新生成锁文件（在项目根目录）
+uv pip compile backend/requirements.txt --universal --python-version 3.12 --no-header -o backend/requirements.lock
 ```
 
 CI（GitHub Actions）在 Lite 模式下执行 ruff + pytest + demo 冒烟 + 6 条 eval 冒烟，并构建前端；真实 LLM 的 48 条全量评测通过手动 workflow `Agent Eval (manual)` 运行并上传报告 artifact。
