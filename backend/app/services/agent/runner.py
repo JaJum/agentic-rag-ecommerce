@@ -33,7 +33,11 @@ async def run_agent_stream(
     graph = get_graph()
     state = initial_state(query, history)
     config = {
-        "configurable": {"session_id": session_id, "user_id": user_id},
+        "configurable": {
+            "session_id": session_id,
+            "user_id": user_id,
+            "run_id": message_id,
+        },
         # 最坏路径：route + 每步(agent/tools/collect) + agent + finalize + verify
         "recursion_limit": 3 * settings.agent_max_steps + 6,  # 含 END 收尾余量
     }

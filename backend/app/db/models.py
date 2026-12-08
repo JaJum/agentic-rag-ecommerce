@@ -249,11 +249,17 @@ class HandoffTicket(Base):
     """转人工工单（Agent 写工具，AGENT_ALLOW_WRITE_TOOLS=false 时只返回模拟工单号）"""
 
     __tablename__ = "handoff_tickets"
-    __table_args__ = (Index("ix_handoff_status", "status", "created_at"),)
+    __table_args__ = (
+        Index("ix_handoff_status", "status", "created_at"),
+        Index("ix_handoff_idempotency", "idempotency_key", unique=True),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
     session_id: Mapped[Optional[str]] = mapped_column(String(36), comment="来源会话")
     user_id: Mapped[Optional[int]] = mapped_column(BigInteger, comment="提问用户")
+    idempotency_key: Mapped[Optional[str]] = mapped_column(
+        String(128), nullable=True, comment="幂等键：session_id:run_id"
+    )
     reason: Mapped[str] = mapped_column(String(255), comment="转人工原因")
     summary: Mapped[str] = mapped_column(String(1000), comment="问题摘要（给人工客服）")
     status: Mapped[str] = mapped_column(
