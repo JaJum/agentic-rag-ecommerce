@@ -2,7 +2,7 @@
   <!-- 全局布局：登录后显示顶部导航（含管理员专属入口），路由视图渲染页面 -->
   <div class="app">
     <header v-if="auth.isLoggedIn" class="nav">
-      <div class="brand">📚 RAG 知识库问答</div>
+      <div class="brand">电商智能客服</div>
       <el-menu mode="horizontal" :default-active="activePath" router class="menu" :ellipsis="false">
         <el-menu-item index="/chat">知识库问答</el-menu-item>
         <el-menu-item v-if="auth.isAdmin" index="/admin/kb">知识库管理</el-menu-item>
