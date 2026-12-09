@@ -47,7 +47,7 @@ docx2txt==0.9
     # via -r backend/requirements.txt
 et-xmlfile==2.0.0
     # via openpyxl
-fastapi==0.165.2
+fastapi==0.166.0
     # via -r backend/requirements.txt
 frozenlist==1.8.0
     # via
@@ -98,7 +98,7 @@ jsonpointer==3.12
     # via
     #   jsonpatch
     #   langchain-core
-langchain==1.5.2
+langchain==1.5.3
     # via -r backend/requirements.txt
 langchain-classic==1.1.0
     # via langchain-community
@@ -124,7 +124,7 @@ langchain-protocol==0.0.22
     #   langgraph-sdk
 langchain-text-splitters==1.2.0
     # via langchain-classic
-langgraph==1.2.25
+langgraph==1.3.0
     # via
     #   -r backend/requirements.txt
     #   langchain
@@ -136,7 +136,7 @@ langgraph-prebuilt==1.1.3
     # via langgraph
 langgraph-sdk==0.4.14
     # via langgraph
-langsmith==0.16.9
+langsmith==0.16.10
     # via
     #   -r backend/requirements.txt
     #   langchain-classic
@@ -205,7 +205,7 @@ pymysql==1.2.4
     # via
     #   -r backend/requirements.txt
     #   aiomysql
-pypdf==7.3.0
+pypdf==7.3.1
     # via -r backend/requirements.txt
 pytest==9.2.0
     # via
@@ -229,7 +229,7 @@ pyyaml==6.0.4
     #   uvicorn
 rank-bm25==0.2.2
     # via -r backend/requirements.txt
-regex==2026.12.6
+regex==2026.12.8
     # via tiktoken
 requests==2.34.2
     # via
@@ -305,7 +305,7 @@ uuid-utils==0.20.0
     #   langsmith
 uvicorn==0.56.0
     # via -r backend/requirements.txt
-uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
 watchfiles==1.3.0
     # via uvicorn
