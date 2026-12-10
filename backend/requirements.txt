@@ -6,49 +6,49 @@
 # ============================================================
 
 # --- Web 框架 ---
-fastapi>=0.115
-uvicorn[standard]>=0.30
-python-multipart>=0.0.9          # 文件上传
-sse-starlette>=2.1               # SSE 流式问答
+fastapi>=0.165.2
+uvicorn[standard]>=0.55.0
+python-multipart>=0.0.34          # 文件上传
+sse-starlette>=3.7.1               # SSE 流式问答
 
 # --- 配置与日志 ---
-pydantic>=2.7
-pydantic-settings>=2.3           # 读取 .env
-structlog>=24.1                  # 结构化日志（trace_id 贯穿）
+pydantic>=2.14.4
+pydantic-settings>=2.16.4           # 读取 .env
+structlog>=26.1.0                  # 结构化日志（trace_id 贯穿）
 
 # --- 数据库 ---
-SQLAlchemy>=2.0                  # ORM，异步会话
-aiomysql>=0.3                    # MySQL 异步驱动（PyPI 最高 0.3.x）
-aiosqlite>=0.20                  # Lite/CI：SQLite 异步驱动（无 MySQL 也能跑）
-greenlet>=3.0                    # SQLAlchemy async 依赖
-alembic>=1.13                    # schema 迁移（启动不再执行手写 DDL）
-PyMySQL>=1.1                     # Alembic 同步连接 MySQL 的驱动
+SQLAlchemy>=2.1.10                  # ORM，异步会话
+aiomysql>=0.3.2                    # MySQL 异步驱动（PyPI 最高 0.3.x）
+aiosqlite>=0.22.1                  # Lite/CI：SQLite 异步驱动（无 MySQL 也能跑）
+greenlet>=3.5.6                    # SQLAlchemy async 依赖
+alembic>=1.20.1                    # schema 迁移（启动不再执行手写 DDL）
+PyMySQL>=1.2.4                     # Alembic 同步连接 MySQL 的驱动
 
 # --- 认证 ---
-PyJWT>=2.8                       # JWT 签发/校验
-bcrypt>=4.1                      # 密码哈希（直接用官方库，规避 passlib 兼容问题）
+PyJWT>=2.15.1                       # JWT 签发/校验
+bcrypt>=5.1.0                      # 密码哈希（直接用官方库，规避 passlib 兼容问题）
 
 # --- LangChain（项目指定框架）---
-langchain>=0.3
-langchain-core>=0.3
-langchain-community>=0.3         # BM25Retriever / loaders 等
-langchain-openai>=0.2            # ChatOpenAI（对接阿里云百炼兼容模式）
-langgraph>=1.0                   # Agent 状态机编排（M8）
-langsmith>=0.2                   # 可选：执行追踪（LANGSMITH_TRACING=true 时启用）
+langchain>=1.5.2
+langchain-core>=1.9.1
+langchain-community>=0.4.2         # BM25Retriever / loaders 等
+langchain-openai>=1.8.7            # ChatOpenAI（对接阿里云百炼兼容模式）
+langgraph>=1.2.25                   # Agent 状态机编排（M8）
+langsmith>=0.16.8                   # 可选：执行追踪（LANGSMITH_TRACING=true 时启用）
 
 # --- 检索 ---
-rank-bm25>=0.2                   # BM25 关键词检索
-jieba>=0.42                      # 中文分词
+rank-bm25>=0.2.2                   # BM25 关键词检索
+jieba>=0.42.1                      # 中文分词
 
 # --- 文档解析 ---
-pypdf>=4.2                       # PDF
-docx2txt>=0.8                    # Word
-pandas>=2.2                      # CSV/XLSX
-openpyxl>=3.1                    # XLSX 读取
+pypdf>=7.2.0                       # PDF
+docx2txt>=0.9                    # Word
+pandas>=3.1.2                      # CSV/XLSX
+openpyxl>=3.1.5                    # XLSX 读取
 
 # --- 工具 ---
-httpx>=0.27                      # HTTP 客户端（测试/内部调用）
+httpx>=0.29.0                      # HTTP 客户端（测试/内部调用）
 
 # --- 测试 ---
-pytest>=8.0
-pytest-asyncio>=0.24
+pytest>=9.2.0
+pytest-asyncio>=1.5.0
