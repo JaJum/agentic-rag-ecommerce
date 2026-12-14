@@ -229,7 +229,7 @@ pyyaml==6.0.4
     #   uvicorn
 rank-bm25==0.2.2
     # via -r backend/requirements.txt
-regex==2026.12.8
+regex==2026.12.10
     # via tiktoken
 requests==2.34.2
     # via
@@ -250,7 +250,7 @@ sqlalchemy==2.1.10
     #   alembic
     #   langchain-classic
     #   langchain-community
-sse-starlette==3.7.1
+sse-starlette==3.8.0
     # via -r backend/requirements.txt
 starlette==1.10.0
     # via
