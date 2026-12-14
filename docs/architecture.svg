@@ -1,23 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" font-family="Segoe UI, sans-serif">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#05070f"/></linearGradient></defs>
-<rect width="1200" height="440" rx="20" fill="url(#bg)" stroke="#1e293b"/>
-<text x="36" y="48" fill="#a78bfa" font-size="13" letter-spacing="3">AGENTIC RAG · E-COMMERCE SUPPORT</text>
-<text x="36" y="86" fill="#fff" font-size="30" font-weight="700">电商智能客服 Agent 流水线</text>
-<g><rect x="930" y="30" width="234" height="34" rx="17" fill="#1e1b4b" stroke="#4c1d95"/><circle cx="952" cy="47" r="5" fill="#a78bfa"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle><text x="966" y="52" fill="#c4b5fd" font-size="12" letter-spacing="1">LANGGRAPH · CITED ANSWERS</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" font-family="Segoe UI, sans-serif">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#05070f"/></linearGradient>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#38bdf8"/></marker>
+<marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f59e0b"/></marker>
+</defs>
+<rect width="1400" height="820" rx="20" fill="url(#bg)" stroke="#1e293b"/>
+<text x="36" y="48" fill="#a78bfa" font-size="13" letter-spacing="3">AGENTIC RAG · E-COMMERCE SUPPORT · LANGGRAPH STATE MACHINE</text>
+<text x="36" y="88" fill="#fff" font-size="32" font-weight="700">电商智能客服 · LangGraph 编排架构</text>
+<g><rect x="1080" y="30" width="284" height="34" rx="17" fill="#1e1b4b" stroke="#4c1d95"/><circle cx="1102" cy="47" r="5" fill="#a78bfa"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle><text x="1116" y="52" fill="#c4b5fd" font-size="12" letter-spacing="1">ROUTE · LOOP · CITED ANSWERS</text></g>
 <g font-size="12">
-<g><rect x="36" y="130" width="180" height="110" rx="14" fill="#0f172a" stroke="#38bdf8"/><text x="56" y="158" fill="#38bdf8" letter-spacing="1">FRONTEND</text><text x="56" y="188" fill="#fff" font-size="19" font-weight="600">Vue3 前端</text><text x="56" y="214" fill="#94a3b8">HTTP / SSE 流式</text></g>
-<g><rect x="256" y="130" width="180" height="110" rx="14" fill="#0f172a" stroke="#a78bfa"/><text x="276" y="158" fill="#a78bfa" letter-spacing="1">ROUTER</text><text x="276" y="188" fill="#fff" font-size="19" font-weight="600">意图路由</text><text x="276" y="214" fill="#94a3b8">闲聊 / 单跳 / 多跳</text></g>
-<g><rect x="476" y="130" width="190" height="110" rx="14" fill="#0f172a" stroke="#34d399"/><text x="496" y="158" fill="#34d399" letter-spacing="1">AGENT</text><text x="496" y="188" fill="#fff" font-size="19" font-weight="600">LangGraph</text><text x="496" y="214" fill="#94a3b8">tool_calls · 6 工具</text></g>
-<g><rect x="706" y="130" width="180" height="110" rx="14" fill="#0f172a" stroke="#f472b6"/><text x="726" y="158" fill="#f472b6" letter-spacing="1">RETRIEVAL</text><text x="726" y="188" fill="#fff" font-size="19" font-weight="600">混合检索</text><text x="726" y="214" fill="#94a3b8">BM25+向量+RRF+Rerank</text></g>
-<g><rect x="926" y="130" width="238" height="110" rx="14" fill="#0f172a" stroke="#fbbf24"/><text x="946" y="158" fill="#fbbf24" letter-spacing="1">FINALIZE → VERIFY</text><text x="946" y="188" fill="#fff" font-size="19" font-weight="600">生成 · 引用校验</text><text x="946" y="214" fill="#94a3b8">无引用不回答</text></g>
+<g><rect x="40" y="125" width="210" height="92" rx="14" fill="#0f172a" stroke="#38bdf8"/><text x="60" y="152" fill="#38bdf8" letter-spacing="1">FRONTEND</text><text x="60" y="182" fill="#fff" font-size="20" font-weight="600">Vue3 前端</text><text x="60" y="204" fill="#94a3b8">HTTP / SSE 流式输出</text></g>
+<g><rect x="310" y="125" width="210" height="92" rx="14" fill="#0f172a" stroke="#38bdf8"/><text x="330" y="152" fill="#38bdf8" letter-spacing="1">API</text><text x="330" y="182" fill="#fff" font-size="20" font-weight="600">FastAPI</text><text x="330" y="204" fill="#94a3b8">chat 接口 · 异常兜底回退</text></g>
+<g><rect x="580" y="118" width="300" height="106" rx="14" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2"/><text x="604" y="146" fill="#a78bfa" letter-spacing="1">START → ROUTE 条件边</text><text x="604" y="178" fill="#fff" font-size="21" font-weight="700">route 意图路由</text><text x="604" y="202" fill="#c4b5fd">指代消解 rewrite · 规则分类五路</text></g>
+<g><rect x="940" y="125" width="420" height="92" rx="14" fill="#0a0f1e" stroke="#334155"/><text x="964" y="152" fill="#64748b" letter-spacing="1">ROUTE VALUES</text><text x="964" y="180" fill="#e2e8f0" font-size="14">chitchat / out_of_scope · kb_simple</text><text x="964" y="204" fill="#e2e8f0" font-size="14">business（订单/售后）· multi_hop（对比）</text></g>
 </g>
 <g stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 6" fill="none">
-<path d="M216 185 H256"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
-<path d="M436 185 H476"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".2s" repeatCount="indefinite"/></path>
-<path d="M666 185 H706"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".4s" repeatCount="indefinite"/></path>
-<path d="M886 185 H926"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".6s" repeatCount="indefinite"/></path>
+<path d="M250 171 H310" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M520 171 H580" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".2s" repeatCount="indefinite"/></path>
 </g>
-<g><rect x="476" y="272" width="410" height="52" rx="12" fill="#1c1206" stroke="#b45309"/><text x="681" y="294" fill="#fbbf24" font-size="12" text-anchor="middle" letter-spacing="1">TOOLS</text><text x="681" y="314" fill="#fde68a" font-size="12" text-anchor="middle">知识检索 · 商品参数 · 对比 · 订单 · 售后 · 转人工</text></g>
-<path d="M571 240 V272" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/></path>
-<g><rect x="36" y="352" width="1128" height="52" rx="12" fill="#0a0f1e" stroke="#1e293b"/><text x="60" y="384" fill="#34d399" font-size="13" letter-spacing="1">DATA</text><text x="130" y="384" fill="#64748b" font-size="13">chunks 表为唯一事实来源 —— Chroma 与 BM25 均为可重建衍生索引 · MySQL/SQLite · agent_runs 全程留痕</text></g>
+<g font-size="12">
+<g><rect x="40" y="300" width="400" height="118" rx="14" fill="#0f172a" stroke="#64748b"/><text x="64" y="328" fill="#94a3b8" letter-spacing="1">① CHITCHAT / OUT_OF_SCOPE</text><text x="64" y="360" fill="#fff" font-size="20" font-weight="600">general_chat 闲聊</text><text x="64" y="386" fill="#94a3b8">LLM 直接流式回答 · 不引用知识库 → END</text></g>
+<g><rect x="500" y="300" width="400" height="118" rx="14" fill="#0f172a" stroke="#34d399"/><text x="524" y="328" fill="#34d399" letter-spacing="1">② KB_SIMPLE 单跳知识</text><text x="524" y="360" fill="#fff" font-size="20" font-weight="600">rag_fast 快速路径</text><text x="524" y="386" fill="#94a3b8">不经 Agent 规划 · 混合检索 top-5 → finalize</text></g>
+<g><rect x="960" y="300" width="400" height="118" rx="14" fill="#170f2e" stroke="#a78bfa" stroke-width="2"/><text x="984" y="328" fill="#a78bfa" letter-spacing="1">③ BUSINESS / MULTI_HOP</text><text x="984" y="360" fill="#fff" font-size="20" font-weight="600">agent 决策节点</text><text x="984" y="386" fill="#c4b5fd">LLM bind_tools · 最多 AGENT_MAX_STEPS 步</text></g>
+</g>
+<g stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 6" fill="none">
+<path d="M660 224 V262 H240 V300" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/></path>
+<path d="M730 224 V300" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".2s" repeatCount="indefinite"/></path>
+<path d="M800 224 V262 H1160 V300" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" begin=".4s" repeatCount="indefinite"/></path>
+</g>
+<g font-size="12">
+<g><rect x="40" y="470" width="400" height="160" rx="14" fill="#0a0f1e" stroke="#334155"/><text x="64" y="498" fill="#64748b" letter-spacing="1">DATA LAYER 数据层</text>
+<text x="64" y="528" fill="#e2e8f0" font-size="14">chunks 表 = 检索唯一事实来源</text>
+<text x="64" y="554" fill="#94a3b8" font-size="13">MySQL / SQLite · 商品目录参数块</text>
+<text x="64" y="580" fill="#94a3b8" font-size="13">订单 Mock · 转人工工单</text>
+<text x="64" y="606" fill="#94a3b8" font-size="13">agent_runs / agent_steps 全程留痕</text></g>
+<g><rect x="500" y="470" width="400" height="160" rx="14" fill="#0f172a" stroke="#f472b6"/><text x="524" y="498" fill="#f472b6" letter-spacing="1">HYBRID RETRIEVAL 混合检索</text>
+<text x="524" y="530" fill="#fff" font-size="16" font-weight="600">BM25 + 向量 → RRF 融合 → Rerank</text>
+<text x="524" y="560" fill="#94a3b8" font-size="13">Chroma 向量索引 · BM25 索引（均可重建）</text>
+<text x="524" y="586" fill="#94a3b8" font-size="13">知识块只来自工具 artifact · 引用可溯源</text>
+<text x="524" y="612" fill="#f9a8d4" font-size="13">rag_fast 与 search_knowledge_base 共用</text></g>
+<g><rect x="960" y="470" width="400" height="160" rx="14" fill="#1c1206" stroke="#b45309"/><text x="984" y="498" fill="#fbbf24" letter-spacing="1">TOOLS · ToolNode（6 工具）</text>
+<text x="984" y="526" fill="#fde68a" font-size="13">search_knowledge_base　get_product_spec</text>
+<text x="984" y="550" fill="#fde68a" font-size="13">compare_products　check_order_status</text>
+<text x="984" y="574" fill="#fde68a" font-size="13">get_after_sales_policy　escalate_to_human</text>
+<text x="984" y="606" fill="#fbbf24" font-size="13">→ collect 收集 artifact → 回 agent 循环</text></g>
+</g>
+<g stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 6" fill="none">
+<path d="M1120 418 V470" marker-end="url(#arrO)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M960 550 H925 V359 H960" marker-end="url(#arrO)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.4s" repeatCount="indefinite"/></path>
+</g>
+<text x="918" y="455" fill="#f59e0b" font-size="12" text-anchor="middle" transform="rotate(-90 918 455)">collect → agent 循环</text>
+<g stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 6" fill="none">
+<path d="M700 418 V470" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".3s" repeatCount="indefinite"/></path>
+<path d="M500 550 H440" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".5s" repeatCount="indefinite"/></path>
+</g>
+<text x="1128" y="448" fill="#f59e0b" font-size="12">有 tool_calls</text>
+<g font-size="12">
+<g><rect x="500" y="685" width="400" height="92" rx="14" fill="#0f172a" stroke="#fbbf24"/><text x="524" y="712" fill="#fbbf24" letter-spacing="1">FINALIZE</text><text x="524" y="742" fill="#fff" font-size="19" font-weight="600">finalize 生成回答</text><text x="524" y="764" fill="#94a3b8">基于 contexts 组织带引用答案</text></g>
+<g><rect x="960" y="685" width="400" height="92" rx="14" fill="#0f172a" stroke="#22c55e"/><text x="984" y="712" fill="#22c55e" letter-spacing="1">VERIFY → END</text><text x="984" y="742" fill="#fff" font-size="19" font-weight="600">verify 引用校验</text><text x="984" y="764" fill="#94a3b8">引用可溯源才放行 → END</text></g>
+<g><rect x="40" y="685" width="400" height="92" rx="14" fill="#0a0f1e" stroke="#334155"/><text x="64" y="712" fill="#64748b" letter-spacing="1">GUARDRAILS</text><text x="64" y="740" fill="#e2e8f0" font-size="14">重复调用去重 · 步数上限强制 finalize</text><text x="64" y="764" fill="#94a3b8" font-size="13">节点异常 runner 兜底 · 回退原 RAG 链路</text></g>
+</g>
+<g stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 6" fill="none">
+<path d="M640 630 V685" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" repeatCount="indefinite"/></path>
+<path d="M1040 630 V658 H760 V685" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" begin=".3s" repeatCount="indefinite"/></path>
+<path d="M900 731 H960" marker-end="url(#arr)"><animate attributeName="stroke-dashoffset" values="24;0" dur="1s" begin=".5s" repeatCount="indefinite"/></path>
+</g>
+<text x="1048" y="652" fill="#38bdf8" font-size="12">无 tool_calls / 达步数上限</text>
 </svg>
