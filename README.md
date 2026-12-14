@@ -78,40 +78,7 @@ Dashboard 展示 Agent 运行次数、平均工具步数、工具成功率、P95
 
 ## 3. 架构
 
-```mermaid
-flowchart LR
-    U[Vue3 前端] -->|HTTP / SSE| API[FastAPI]
-    API --> R{route 路由}
-    R -->|闲聊| G[general_chat]
-    R -->|单跳知识| F[rag_fast]
-    R -->|业务 / 多跳| A[agent]
-
-    F --> RET[混合检索<br/>BM25 + 向量 + RRF + Rerank]
-    A <-->|tool_calls| T[ToolNode]
-    T --> T1[search_knowledge_base]
-    T --> T2[get_product_spec]
-    T --> T3[compare_products]
-    T --> T4[check_order_status]
-    T --> T5[get_after_sales_policy]
-    T --> T6[escalate_to_human]
-
-    T1 --> RET
-    T2 --> CAT[(商品目录<br/>参数块)]
-    T3 --> CAT
-    T4 --> ORD[(订单 Mock)]
-    T5 --> RET
-    T6 --> HO[(转人工工单)]
-
-    RET --> VDB[(Chroma)]
-    RET --> BM25[(BM25 索引)]
-    RET --> DB[(MySQL / SQLite<br/>chunks = source of truth)]
-
-    A --> FIN[finalize 生成]
-    F --> FIN
-    FIN --> VER[verify 引用校验]
-    VER --> API
-    API -->|agent_runs / agent_steps| DB
-```
+![架构图](docs/architecture.svg)
 
 **关键设计**：`chunks` 表是检索的唯一事实来源，Chroma 与 BM25 都是可重建的衍生索引；工具产出是回答引用的唯一来源，节点不允许凭空追加知识块。
 
