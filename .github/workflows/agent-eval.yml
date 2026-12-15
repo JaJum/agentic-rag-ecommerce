@@ -43,9 +43,9 @@ jobs:
       EMBEDDING_API_BASE: ${{ vars.EMBEDDING_API_BASE }}
       EMBEDDING_API_MODEL: ${{ vars.EMBEDDING_API_MODEL || 'text-embedding-3-small' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -72,7 +72,7 @@ jobs:
             --out docs/09-Agent评测报告.md
 
       - name: Upload report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: agent-eval-${{ inputs.retrieval_mode }}-${{ github.run_id }}
           path: |
