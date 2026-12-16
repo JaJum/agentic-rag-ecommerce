@@ -47,7 +47,7 @@ docx2txt==0.10
     # via -r backend/requirements.txt
 et-xmlfile==2.0.0
     # via openpyxl
-fastapi==0.168.0
+fastapi==0.168.1
     # via -r backend/requirements.txt
 frozenlist==1.8.0
     # via
@@ -92,19 +92,19 @@ jieba==0.42.1
     # via -r backend/requirements.txt
 jiter==0.19.0
     # via openai
-jsonpatch==1.48
+jsonpatch==1.49
     # via langchain-core
 jsonpointer==3.12
     # via
     #   jsonpatch
     #   langchain-core
-langchain==1.6.0
+langchain==1.7.0
     # via -r backend/requirements.txt
 langchain-classic==1.1.0
     # via langchain-community
 langchain-community==0.4.2
     # via -r backend/requirements.txt
-langchain-core==1.9.4
+langchain-core==1.9.5
     # via
     #   -r backend/requirements.txt
     #   langchain
@@ -116,7 +116,7 @@ langchain-core==1.9.4
     #   langgraph-checkpoint
     #   langgraph-prebuilt
     #   langgraph-sdk
-langchain-openai==1.8.9
+langchain-openai==1.8.10
     # via -r backend/requirements.txt
 langchain-protocol==0.0.22
     # via
@@ -128,7 +128,7 @@ langgraph==1.3.3
     # via
     #   -r backend/requirements.txt
     #   langchain
-langgraph-checkpoint==4.3.2
+langgraph-checkpoint==4.4.0
     # via
     #   langgraph
     #   langgraph-prebuilt
@@ -136,7 +136,7 @@ langgraph-prebuilt==1.1.3
     # via langgraph
 langgraph-sdk==0.4.17
     # via langgraph
-langsmith==0.16.12
+langsmith==0.17.0
     # via
     #   -r backend/requirements.txt
     #   langchain-classic
@@ -150,7 +150,7 @@ meteorjson==3.13.0
     # via
     #   langgraph-sdk
     #   langsmith
-multidict==7.2.1
+multidict==7.3.0
     # via
     #   aiohttp
     #   yarl
@@ -159,7 +159,7 @@ numpy==2.5.5
     #   langchain-community
     #   pandas
     #   rank-bm25
-openai==3.68.0
+openai==3.70.0
     # via langchain-openai
 openpyxl==3.1.5
     # via -r backend/requirements.txt
@@ -205,7 +205,7 @@ pymysql==1.2.4
     # via
     #   -r backend/requirements.txt
     #   aiomysql
-pypdf==7.3.1
+pypdf==7.4.0
     # via -r backend/requirements.txt
 pytest==9.2.0
     # via
@@ -221,7 +221,7 @@ python-dotenv==1.2.4
     #   uvicorn
 python-multipart==0.0.34
     # via -r backend/requirements.txt
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via
     #   langchain-classic
     #   langchain-community
@@ -250,7 +250,7 @@ sqlalchemy==2.1.10
     #   alembic
     #   langchain-classic
     #   langchain-community
-sse-starlette==3.8.0
+sse-starlette==4.0.1
     # via -r backend/requirements.txt
 starlette==1.10.0
     # via
@@ -297,13 +297,13 @@ tzdata==2026.6
     # via
     #   pandas
     #   python-dateutil
-urllib3==2.8.0
+urllib3==2.8.1
     # via requests
 uuid-utils==0.20.0
     # via
     #   langchain-core
     #   langsmith
-uvicorn==0.56.0
+uvicorn==0.57.0
     # via -r backend/requirements.txt
 uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
     # via uvicorn
