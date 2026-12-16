@@ -157,17 +157,13 @@ class AlternatingAgentLLM:
 
     async def ainvoke(self, messages):
         self.calls += 1
-        products = (
-            ["星河 X5", "星河 X5 Pro"]
-            if self.calls % 2
-            else ["星河 X5 Pro", "星河 X5"]
-        )
+        product = "星河 X5" if self.calls % 2 else "星河 X5 Pro"
         return AIMessage(
             content="",
             tool_calls=[
                 {
-                    "name": "compare_products",
-                    "args": {"products": products},
+                    "name": "get_product_spec",
+                    "args": {"product": product},
                     "id": f"call_{self.calls}",
                     "type": "tool_call",
                 }
@@ -247,3 +243,42 @@ async def test_finalize_clarifies_when_tool_returns_validation_message():
     result = await finalize_node(state, {})
     assert result["status"] == "ok"
     assert "订单号" in result["answer"]
+
+
+def test_filter_redundant_calls_overcalling_cases():
+    from app.services.agent.graph import filter_redundant_calls
+
+    def names(calls):
+        return [c["name"] for c in calls]
+
+    # C17/C18: compare 后补搜知识库 -> 砍
+    assert names(filter_redundant_calls(
+        [{"name": "search_knowledge_base", "args": {}}],
+        "星河平板 T10 和 T11 哪个更值得买",
+        [{"tool": "compare_products", "ok": True}],
+    )) == []
+    # C48: 同轮 compare + search + spec -> 只留 compare
+    assert names(filter_redundant_calls(
+        [{"name": "compare_products", "args": {}},
+         {"name": "search_knowledge_base", "args": {}},
+         {"name": "get_product_spec", "args": {}}],
+        "风语者 Air Pro 和 Studio 哪个降噪好", [],
+    )) == ["compare_products"]
+    # C22: 只问发货，顺带查售后 -> 砍
+    assert names(filter_redundant_calls(
+        [{"name": "get_after_sales_policy", "args": {}}],
+        "ORD-20260912-0003 什么时候发货",
+        [{"tool": "check_order_status", "ok": True}],
+    )) == []
+    # C45: policy 已执行，换措辞重复 -> 砍
+    assert names(filter_redundant_calls(
+        [{"name": "get_after_sales_policy", "args": {"q": "退货"}}],
+        "帮我查下订单 ORD-20260905-0001",
+        [{"tool": "get_after_sales_policy", "ok": True}],
+    )) == []
+    # 退货问题需要订单+政策组合 -> 保留
+    assert names(filter_redundant_calls(
+        [{"name": "check_order_status", "args": {}},
+         {"name": "get_after_sales_policy", "args": {}}],
+        "我要退货，订单号 ORD-20260908-0001", [],
+    )) == ["check_order_status", "get_after_sales_policy"]

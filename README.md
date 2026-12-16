@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b>157</b> 个后端测试 ｜ <b>48</b> 条 Agent 评测用例 ｜ 2026-11-10 hybrid 快照：工具 <b>95.8%</b> / 任务 <b>95.8%</b>（精确口径）
+  <b>157+</b> 个后端测试 ｜ <b>48</b> 条评测用例 × 3 次 × 2 臂 = 288 case-run ｜ Agent 任务完成 <b>81.2%</b> vs 纯 RAG <b>33.3%</b> ｜ 路由 <b>100%</b> ｜ 引用精度 <b>96.4%</b>（[DeepSeek-Flash 评测](docs/11-Agent评测报告-DeepSeek-Flash.md)）
 </p>
 
 <details>
@@ -28,7 +28,7 @@ An Agentic RAG customer-service prototype for e-commerce. A LangGraph state mach
 > - 只想看 Agent 全链路跑通：`cd backend && pip install -r requirements.lock && python scripts/demo.py`
 > - 想打开完整界面：`cp .env.docker.example .env.docker`，填写 `SECRET_KEY` 后 `docker compose up --build`，访问 http://localhost:8080
 >
-> 详细步骤见 [快速开始](#6-快速开始)。
+> 详细步骤见 [快速开始](#6-快速开始)；免费平台在线 demo 部署见 [docs/DEPLOY_DEMO.md](docs/DEPLOY_DEMO.md)。
 
 ## 1. 项目亮点
 
@@ -134,6 +134,7 @@ Dashboard 展示 Agent 运行次数、平均工具步数、工具成功率、P95
 结论：在这组 BM25 Lite 条件下，Agent 任务完成率高约 46.5pp，代价是 P95 延迟高约 10.6s；引用精度和句子支持度保持 94% 以上。质量指标是词法代理，不是 LLM-as-judge，chitchat/拒答不计入质量均值。
 
 - 报告：[`docs/10-Agent评测报告-v2.md`](docs/10-Agent评测报告-v2.md)
+- 换模型复测（唯一变量 LLM，qwen3.8-flash → deepseek-v4.1-flash）：任务完成 79.9% → **81.2%**，工具精确匹配 88.9% → 85.4%（多调工具为主要失败模式，已加最小充分工具集守卫 `filter_redundant_calls` + 提示词约束）；报告：[`docs/11-Agent评测报告-DeepSeek-Flash.md`](docs/11-Agent评测报告-DeepSeek-Flash.md)，逐条 JSON：[`docs/agent_eval_v2_deepseek.json`](docs/agent_eval_v2_deepseek.json)
 - 逐条 JSON：[`docs/agent_eval_v2.json`](docs/agent_eval_v2.json)
 - 复现：`cd backend && python scripts/eval_suite.py --arms agent,rag_fast --runs 3 --split all`
 - hybrid 消融：配置本地 BGE/reranker 后运行 `python scripts/eval_suite.py --arms all --runs 3 --split all`
