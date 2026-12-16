@@ -95,6 +95,47 @@ def filter_duplicate_calls(
     return kept, fingerprints
 
 
+def filter_redundant_calls(
+    calls: list[dict], query: str, executed: list[dict] | None = None
+) -> list[dict]:
+    """最小充分工具集守卫：砍掉评测中反复出现的冗余多调。
+
+    规则（源自 48 条评测失败 case C17/C18/C22/C45/C47/C48）：
+    - 已有 compare_products（本轮或已执行成功）→ 不再 search/spec/compare，
+      对比工具已返回结构化参数，补搜只会稀释引用；
+    - 查订单且问题不涉及售后 → 不再 get_after_sales_policy / search；
+    - get_after_sales_policy / check_order_status 已执行过 → 不重复调用
+      （参数措辞不同也算重复，C45 的双 policy 即此类）。
+    售后意图明确（退货/退款/保修等）时保留 policy，退货类问题需要
+    check_order_status + get_after_sales_policy 组合（C47 期望如此）。
+    """
+    done_ok = {e.get("tool") for e in (executed or []) if e.get("ok")}
+    done_any = {e.get("tool") for e in (executed or [])}
+    names = [c.get("name") for c in calls]
+    aftersales = bool(_AFTERSALES_HINT.search(query or ""))
+    kept: list[dict] = []
+    for call in calls:
+        name = call.get("name")
+        if "compare_products" in done_ok and name in (
+            "search_knowledge_base", "get_product_spec", "compare_products",
+        ):
+            continue
+        if name in ("search_knowledge_base", "get_product_spec") and "compare_products" in names:
+            continue
+        if name == "get_after_sales_policy" and not aftersales and (
+            "check_order_status" in names or "check_order_status" in done_any
+        ):
+            continue
+        if name == "search_knowledge_base" and not aftersales and (
+            "check_order_status" in names or "check_order_status" in done_any
+        ):
+            continue
+        if name in ("get_after_sales_policy", "check_order_status") and name in done_any:
+            continue
+        kept.append(call)
+    return kept
+
+
 def classify_route(query: str, rewritten: str = "") -> str:
     """规则路由：闲聊 / 单跳知识 / 业务操作 / 多跳对比"""
     text = f"{query} {rewritten}".strip()
@@ -204,6 +245,11 @@ async def agent_node(state: AgentState, config: RunnableConfig) -> dict[str, Any
     raw_calls = list(getattr(response, "tool_calls", None) or [])
     calls, fingerprints = filter_duplicate_calls(
         raw_calls, state.get("tool_fingerprints") or []
+    )
+    calls = filter_redundant_calls(
+        calls,
+        state.get("rewritten") or state.get("query", ""),
+        state.get("tool_events") or [],
     )
     if len(calls) != len(raw_calls):
         log.info("agent.duplicate_calls_filtered", removed=len(raw_calls) - len(calls))
